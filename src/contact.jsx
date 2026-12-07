@@ -420,7 +420,7 @@ function ContactBlock({ page }){
             <span className="eyebrow rv rv-fade">Get in touch</span>
             <div ref={titleRef}>
               <Words as={page ? 'h1' : 'h2'} className="contact-title" text="Let's talk" dot
-                     dotRef={dotRef} dotKids={typingDots}/>
+                     dotId={page ? undefined : 'contact-dot'} dotRef={dotRef} dotKids={typingDots}/>
             </div>
             <p className="rv rv-up" style={{ '--d': '.08s' }}>
               {COPY('contactLede', 'Internships, freelance, coffee chats — all welcome. Usually reply within a day.')}

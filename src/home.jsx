@@ -1,12 +1,13 @@
 // =============================================================================
-//  home.jsx — the landing: hero, the dot that becomes the intro, selected work.
+//  home.jsx — the landing: name + project folder, the dot that becomes the intro.
 //
-//  THE SCROLL, IN ONE PARAGRAPH
-//  The hero is pinned for the first three screens. As you start scrolling the
-//  name tightens (Archivo's width axis), then the orange dot of "ARTHUR●" grows
-//  into a full-screen page where the intro fills in word by word, and finally
-//  that page contracts back into the dot of "Things I've built●" — which is the
-//  heading of the projects grid. One gesture, three acts, native scroll only.
+//  THE PAGE, IN ONE PARAGRAPH
+//  The name on the left, the project folder on the right as the object of the
+//  page (hover it: the front tips toward you and the sheets fan out). The hero
+//  is pinned for the first three screens: as you scroll, the orange dot of
+//  "ARTHUR●" grows into a full-screen page where the intro fills in word by
+//  word, and that page contracts into the dot of "Let's talk●", the contact
+//  heading that follows. One gesture, three acts, native scroll only.
 // =============================================================================
 
 const { useState, useEffect, useMemo, useRef } = React;
@@ -18,7 +19,6 @@ function Home({ ready }){
     <div className="page page-home" ref={rootRef}>
       <NightSky/>
       <HeroScene ready={ready}/>
-      <Featured/>
       <ContactBlock/>
     </div>
   );
@@ -28,10 +28,7 @@ function Home({ ready }){
 function HeroScene({ ready }){
   const P = PROFILE();
   const animated = !reduceMotion();
-  const clock  = useClock();
-  const narrow = useMedia('(max-width: 860px)');
 
-  const sceneRef = useRef(null);
   const nameRef  = useRef(null);
   const dotRef   = useRef(null);
   const veilRef  = useRef(null);
@@ -44,64 +41,95 @@ function HeroScene({ ready }){
   const first = (full.shift() || '').toUpperCase();
   const last  = full.join(' ').toUpperCase();
   const words = useMemo(() => fillWords(P.tagline || ''), [P.tagline]);
-  const year  = new Date().getFullYear();
 
   // Letters are individual spans so each can carry its own width — that is
-  // what lets the name breathe under the cursor and tighten on scroll.
+  // what lets the name breathe under the cursor.
   const letters = (word, key) => Array.from(word).map((c, i) => (
-    <span className="v" key={key + i}>{c === ' ' ? ' ' : c}</span>
+    <span className="v" key={key + i}>{c === ' ' ? ' ' : c}</span>
   ));
 
   useEffect(() => {
     const nameEl = nameRef.current, dot = dotRef.current, veil = veilRef.current;
     if (!nameEl) return;
-    const groups = Array.prototype.slice.call(nameEl.querySelectorAll('.hero-word'));
-    const fitEl  = nameEl.querySelector('.hero-fit');
-    const hover  = window.matchMedia('(hover: hover)').matches && !reduceMotion();
-    let mx = -1e5, my = -1e5, raf = 0, lastPaint = null, settled = false, alive = true;
+    const hero  = nameEl.closest('.hero');
+    const lines = Array.prototype.slice.call(nameEl.querySelectorAll('.hero-line'));
+    const hover = window.matchMedia('(hover: hover) and (pointer: fine)').matches && !reduceMotion();
+    let mx = -1e5, my = -1e5, raf = 0, settled = false, alive = true, named = false;
     let catchK = 0;                                // scale written on the catch disc
     const CATCH_R = 60;                            // half of its size in the stylesheet
     const HANDOFF = 56;                            // px radius where the disc takes over
     const narrow = () => window.innerWidth <= 860;
 
-    // width of every letter: from its rest value to its scrolled value, plus
-    // a bump for whatever the cursor is near (wide letters tighten, narrow
-    // ones open — the contrast is the point).
-    function paint(p, withHover){
-      const t = smooth(clamp(p, 0, 1));
-      const key = t.toFixed(4) + ':' + narrow();
-      if (!withHover && key === lastPaint) return;
-      lastPaint = withHover ? null : key;
-      const items = [];
-      groups.forEach(g => {
-        const w0 = +(narrow() ? g.dataset.m0 : g.dataset.w0);
-        const w1 = +(narrow() ? g.dataset.m1 : g.dataset.w1);
-        const base = lerp(w0, w1, t), wg = +g.dataset.wg;
-        Array.prototype.forEach.call(g.children, s => items.push({ s, base, wg }));
+    // The name is a justified block. One size for both lines: as big as the
+    // last name allows, and never taller than the folder beside it. Then each
+    // line picks the width axis that runs it exactly edge to edge. The last
+    // name rests at 68, not at the axis' 62, so that when the cursor opens
+    // some of its letters the others have room to tighten (see breathe).
+    function fit(){
+      const W = nameEl.clientWidth * (narrow() ? .88 : 1);   // phones: a touch inside the margins
+      if (!W || !lines.length) return;
+      nameEl.querySelectorAll('.v').forEach(v => { v.style.fontVariationSettings = ''; });
+      lines.forEach(l => { l.style.transform = ''; });
+      const word = l => l.querySelector('.hero-word');
+      const wAt = (l, st) => { word(l).style.fontStretch = st + '%'; return l.offsetWidth; };
+      const l2 = lines[lines.length - 1];
+      nameEl.style.fontSize = '100px';
+      let fs = 100 * W / wAt(l2, 68);
+      const inner = hero.clientHeight - parseFloat(getComputedStyle(hero).paddingTop) - 90;
+      fs = Math.min(fs, (narrow() ? inner * .36 : inner * .74) / 1.64);
+      nameEl.style.fontSize = fs.toFixed(2) + 'px';
+      lines.forEach(l => {
+        let lo = 62, hi = 125;
+        if (wAt(l, hi) <= W) lo = hi;
+        else for (let k = 0; k < 12; k++){ const m = (lo + hi) / 2; if (wAt(l, m) > W) hi = m; else lo = m; }
+        word(l).style.fontStretch = lo.toFixed(2) + '%';
+        l.dataset.base = lo; l.dataset.w = l.offsetWidth;
       });
-      const rects = withHover ? items.map(it => it.s.getBoundingClientRect()) : null;
-      items.forEach((it, i) => {
-        let k = 0;
-        if (rects){
-          const r = rects[i];
-          k = smooth(1 - Math.hypot(r.left + r.width / 2 - mx, r.top + r.height / 2 - my) / 190);
+      // the folder: as wide as its column allows on a desktop; on a phone,
+      // whatever height is left between the name and the buttons
+      const fold = hero.querySelector('.hero-fold'), hf = hero.querySelector('.hf');
+      if (fold && hf){
+        const fw = fold.clientWidth, cs = getComputedStyle(hero);
+        let s;
+        if (narrow()){
+          const used = nameEl.offsetHeight + 52 + 2 * 30 + 22 + window.innerHeight * .035;
+          const left = hero.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - used;
+          s = Math.min(fw * .86 / 424, left / 450, 1);
+        } else {
+          const room = hero.clientHeight - parseFloat(cs.paddingTop) - 60;
+          s = Math.min(fw * 1.02 / 424, room / 560, 1.15);
         }
-        const dir = it.base > 96 ? -1 : 1;
-        const wd  = clamp(it.base + dir * k * 40, 62, 125);
-        it.s.style.fontVariationSettings = "'wdth' " + wd.toFixed(1) + ", 'wght' " + Math.round(it.wg + k * 26);
-      });
+        hf.style.setProperty('--s', Math.max(.4, s).toFixed(4));
+      }
+      named = true; breathe(false);
     }
 
-    // The last name always spans the full width, whatever the screen.
-    function fit(){
-      if (!fitEl) return;
-      lastPaint = null;
-      paint(0, false);
-      const avail = nameEl.clientWidth;
-      if (!avail) return;
-      nameEl.style.fontSize = '100px';
-      const w = fitEl.getBoundingClientRect().width;
-      if (w > 0) nameEl.style.fontSize = (100 * avail / w).toFixed(2) + 'px';
+    // Under the cursor the near letters open and get a little bolder. A line
+    // must keep its exact width so the folder beside it never moves: the far
+    // letters tighten to pay for it, the near ones only open as much as the
+    // far ones can give back, and anything left over is taken back by a scale,
+    // which never touches layout.
+    function breathe(on){
+      lines.forEach(line => {
+        const base = +line.dataset.base, W = +line.dataset.w; if (!W) return;
+        const vs = Array.prototype.slice.call(line.querySelectorAll('.v'));
+        const ks = vs.map(v => { if (!on) return 0; const r = v.getBoundingClientRect();
+          return smooth(1 - Math.hypot(r.left + r.width / 2 - mx, r.top + r.height / 2 - my) / 200); });
+        const sk = ks.reduce((a, k) => a + k, 0), budget = ks.reduce((a, k) => a + (1 - k) * (base - 62), 0) * .9;
+        const A = sk > 0 ? Math.min(30, budget / sk) : 0;
+        const set = d => vs.forEach((v, i) => {
+          const wd = clamp(base + ks[i] * A - d * (1 - ks[i]), 62, 125);
+          v.style.fontVariationSettings = on ? "'wdth' " + wd.toFixed(1) + ", 'wght' " + Math.round(850 + ks[i] * 26) : '';
+        });
+        set(0);
+        let w = line.offsetWidth;
+        if (w > W + .5){
+          const sens = vs.reduce((a, v, i) => a + (1 - ks[i]) * v.offsetWidth / Math.max(62, base), 0);
+          let d = 0;
+          for (let it = 0; it < 3 && w > W + .5 && sens > 0; it++){ d += (w - W) / sens; set(d); w = line.offsetWidth; }
+        }
+        line.style.transform = w > W + .5 ? 'scale(' + (W / w).toFixed(4) + ')' : '';
+      });
     }
 
     function frame(){
@@ -109,12 +137,16 @@ function HeroScene({ ready }){
       const vh = window.innerHeight, vw = window.innerWidth, y = window.scrollY;
       const G0 = .18 * vh, G1 = .86 * vh, F0 = .95 * vh, F1 = 2.0 * vh;
 
+      // the name breathes only while the hero is still the page
+      const on = hover && mx > -1e4 && y < .25 * vh;
+      if (on || named){ breathe(on); named = on; }
+
       if (!veil || !dot) return;
 
-      const fd  = document.getElementById('featured-dot');
+      const fd  = document.getElementById('contact-dot');
       const fdr = fd ? fd.getBoundingClientRect() : null;
-      // The disc is home while the projects heading is still low on the screen
-      // (62% down), so by the time the folder is in view the dot is at rest.
+      // The disc is home while "Let's talk" is still low on the screen (62%
+      // down), so by the time the heading is in view the dot is at rest.
       const S1 = fdr ? (y + fdr.top + fdr.height / 2 - .62 * vh) : Infinity;
       const S0 = Math.max(F1 + .08 * vh, S1 - .8 * vh);
 
@@ -144,8 +176,6 @@ function HeroScene({ ready }){
         if (r > HANDOFF) show = true;
         else k = r / CATCH_R;
       }
-      // Read geometry before font writes, avoiding a forced layout each frame.
-      paint(y / G1, hover && mx > -1e4 && y < G1);
       veil.style.visibility = show ? 'visible' : 'hidden';
       if (show) veil.style.clipPath = 'circle(' + r.toFixed(1) + 'px at ' + cx.toFixed(1) + 'px ' + cy.toFixed(1) + 'px)';
       if (innerRef.current) innerRef.current.style.opacity = fade.toFixed(3);
@@ -171,13 +201,13 @@ function HeroScene({ ready }){
     function relayout(){ if (!alive) return; settled = false; fit(); schedule(); }
 
     fit();
-    if (!animated){ paint(0, false); return; }
+    if (!animated) return;
     frame();
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', relayout);
     if (hover){
       window.addEventListener('pointermove', onMove, { passive: true });
-      window.addEventListener('pointerleave', onLeave);
+      document.addEventListener('pointerleave', onLeave);
     }
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
     const t1 = setTimeout(relayout, 400);
@@ -189,68 +219,44 @@ function HeroScene({ ready }){
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', relayout);
       window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerleave', onLeave);
+      document.removeEventListener('pointerleave', onLeave);
       if (raf) cancelAnimationFrame(raf);
     };
   }, [animated]);
 
-  const note  = P.heroNote || '';
-  const role  = P.role || 'Business Engineering — Analytics';
-  const place = P.location || 'Tournai, BE';
-
   return (
     <>
-      <section className={'hero-scene' + (animated ? ' is-animated' : '')} ref={sceneRef}>
+      <section className={'hero-scene' + (animated ? ' is-animated' : '')}>
         <div className="hero-sticky">
           <div className={'hero' + (ready ? ' in' : '')}>
-            {/* Phones get one label up here, not two: the place and the clock
-                move down to the foot, so the top of the screen is a single
-                quiet line and the name has the whole middle to itself. */}
-            <div className="hero-row hero-top">
-              <span className="tag">{role}</span>
-              {narrow ? null : <span className="tag">{place} · <b>{clock}</b></span>}
-            </div>
-            <span className="hero-lead" aria-hidden="true"/>
-
-            <h1 className="hero-name" ref={nameRef} aria-label={P.name}>
-              <span className="hero-l1">
-                <span className="mask"><span className="mask-in" style={{ '--i': 0 }}>
-                  <span className="hero-word" aria-hidden="true"
-                        data-w0="62" data-w1="62" data-m0="62" data-m1="62" data-wg="850">{letters(first, 'a')}</span>
-                </span></span>
-                <span className="hero-dot" id="hero-dot" ref={dotRef}/>
-                {P.heroPhoto ? <img className="hero-photo" src={P.heroPhoto} alt="" decoding="async"/> : null}
-                {note && !narrow ? <span className="hero-note">{note}</span> : null}
-              </span>
-              <span className="hero-l2">
-                <span className="mask"><span className="mask-in" style={{ '--i': 1 }}>
-                  {/* The last name always spans the full width, so its resting
-                      width axis is what sets the size of the whole name. Phones
-                      hold it narrower than the desktop's 125 (m0) — same line
-                      length, bigger type, more of the screen used. */}
-                  <span className="hero-word hero-fit" aria-hidden="true"
-                        data-w0="125" data-w1="72" data-m0="88" data-m1="72" data-wg="850">{letters(last, 'b')}</span>
-                </span></span>
-              </span>
-            </h1>
-
-            {/* The hairline closes the name on phones — the note that used to
-                sit here says the same thing as the intro screen right after. */}
-            <span className="hero-rule" aria-hidden="true"/>
-            <span className="hero-tail" aria-hidden="true"/>
-
-            <div className="hero-row hero-bottom">
-              <span className="tag">{narrow ? <>{place} · <b>{clock}</b></> : <>©{year} — Portfolio</>}</span>
-              <div className="hero-ctas">
-                <Link to="/work/" className="btn btn-ink">View projects <Icon.ArrowUR/></Link>
-                {narrow ? null : (
+            <div className="hero-row">
+              <div className="hero-left">
+                <h1 className="hero-name" ref={nameRef} aria-label={P.name}>
+                  <span className="hero-line hero-l1">
+                    <span className="mask"><span className="mask-in" style={{ '--i': 0 }}>
+                      <span className="hero-word" aria-hidden="true">{letters(first, 'a')}</span>
+                    </span></span>
+                    {/* outside the mask: the splash closes onto the dot where
+                        it rests, then the name rises beside it */}
+                    <span className="hero-dot" id="hero-dot" ref={dotRef}/>
+                  </span>
+                  <span className="hero-line hero-l2">
+                    <span className="mask"><span className="mask-in" style={{ '--i': 1 }}>
+                      <span className="hero-word" aria-hidden="true">{letters(last, 'b')}</span>
+                    </span></span>
+                  </span>
+                </h1>
+                <div className="hero-ctas">
+                  <Link to="/work/" className="btn btn-ink">View projects <Icon.ArrowUR/></Link>
                   <a href="#contact" className="btn btn-line"
                      onClick={e => { e.preventDefault(); scrollToEl(document.getElementById('contact'), -60); }}>
                     Get in touch
                   </a>
-                )}
+                </div>
               </div>
-              <ScrollBadge/>
+              <div className="hero-fold">
+                <HeroFolder ready={ready}/>
+              </div>
             </div>
           </div>
         </div>
@@ -300,72 +306,178 @@ function IntroCta(){
   );
 }
 
-/* ── Selected work — the folder ────────────────────────────────────────────
-   The home page no longer repeats the Work grid. It shows one folder with a
-   few project sheets peeking out; hover it and they rise and fan out. A sheet
-   opens its project, the pocket opens /work/. */
-function Featured(){
+/* ── The project folder ────────────────────────────────────────────────────
+   The object of the landing. Three project sheets (homeDeck in data.js)
+   peek out of a glass pocket; hover it and the front tips toward you and the
+   sheets rise and fan out. A sheet opens its project, the pocket /work/.
+   On a phone nothing hovers: the first tap opens it, and only then do the
+   sheets and the pocket behave as links. A tap elsewhere closes it. */
+
+// The folder is drawn at one size (424 × 354 for the pocket) and scaled as a
+// whole, so the clip paths can stay in plain units. Bottom corners are
+// continuous-curvature and the same on both layers; the back stops 3 units
+// short so no sliver of it shows under the pocket.
+const FOLDER_BACK  = 'M0 24 C0 11 11 0 24 0 L146 0 C160 0 166 5 174 14 L182 23 C188 29 194 31 204 31 L400 31 C413 31 424 42 424 55 L424 312 C424 341 414 351 385 351 L39 351 C10 351 0 341 0 312 Z';
+const FOLDER_FRONT = 'M0 168 C0 152 12 140 28 140 L176 140 C214 140 222 80 262 80 L396 80 C412 80 424 92 424 108 L424 314 C424 344 414 354 384 354 L40 354 C10 354 0 344 0 314 Z';
+
+// A spring, sub-stepped on real elapsed time so a throttled tab still settles
+// the same way. Both springs of the folder may overshoot past their target.
+function Spring(x, k, c){ this.x = x; this.v = 0; this.t = x; this.k = k; this.c = c; }
+Spring.prototype.step = function(dt){
+  while (dt > 0){ const h = Math.min(.008, dt); dt -= h;
+    this.v += (this.k * (this.t - this.x) - this.c * this.v) * h; this.x += this.v * h; }
+};
+
+// The pocket's outline, sampled once, then projected exactly the way the
+// browser draws the tipped front (rotateX about its bottom edge, seen through
+// the parent's 1500px perspective from 212 / -160): the clip of the glass.
+let FRONT_PTS = null;
+function frontOutline(o){
+  if (!FRONT_PTS){
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg'), pe = document.createElementNS(NS, 'path');
+    svg.style.cssText = 'position:absolute;width:0;height:0'; pe.setAttribute('d', FOLDER_FRONT);
+    svg.appendChild(pe); document.body.appendChild(svg);
+    const L = pe.getTotalLength(); FRONT_PTS = [];
+    for (let i = 0; i < 140; i++){ const q = pe.getPointAtLength(L * i / 140); FRONT_PTS.push([q.x, q.y]); }
+    svg.remove();
+  }
+  const a = o * -30 * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a), D = 1500, PX = 212, PY = -160, Y0 = 560;
+  return 'polygon(' + FRONT_PTS.map(([x, y]) => {
+    const dy = (206 + y) - Y0, Y = Y0 + dy * c, Z = dy * sn, k = D / (D - Z);
+    return (PX + (x - PX) * k).toFixed(1) + 'px ' + (PY + (Y - PY) * k).toFixed(1) + 'px';
+  }).join(',') + ')';
+}
+
+// Rest and open targets for the two springs, and the order the sheets leave
+// in: each follows the master target a few ms late (middle, right, left).
+const FOLD_REST = { front: 0, out: .36 }, FOLD_OPEN = { front: 1, out: 1 };
+const FOLD_LAG  = [110, 0, 55];
+
+function FolderSheet({ p, n }){
+  return (
+    <span className="pf-sheet-c">
+      <span className="fc-img"><CoverArt cover={p.cover} title="" eager sizes="240px"/></span>
+      <span className="fc-t">{p.short || splitTitle(p)[0]}</span>
+      <span className="fc-d">{p.summary}</span>
+      <span className="fc-f">
+        {(p.tags || []).slice(0, 2).map(t => <span key={t}>{t}</span>)}
+        <em>{String(n).padStart(2, '0')}</em>
+      </span>
+    </span>
+  );
+}
+
+function HeroFolder({ ready }){
   const all   = PROJS();
   const picks = DATA().homeDeck;
   const chosen = (Array.isArray(picks) && picks.length)
     ? picks.map(id => all.find(p => p.id === id)).filter(Boolean)
     : [...all].sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
-  const list = chosen.slice(0, 3);
-  if (!list.length) return null;
-  return (
-    <section className="featured" id="work">
-      <div className="shell feat-split">
-        <header className="sec-head">
-          <div>
-            <span className="eyebrow rv rv-fade">Selected work</span>
-            <Words as="h2" className="sec-title" text="Things I've built" dot dotId="featured-dot"/>
-            <p className="feat-note rv rv-up" style={{ '--d': '.08s' }}>
-              {COPY('featuredNote', 'Dashboards, models and the occasional Formula 1 build — open the folder.')}
-            </p>
-          </div>
-          <Link to="/work/" className="link-arrow rv rv-fade" style={{ '--d': '.12s' }}>
-            View all {all.length} projects <Icon.ArrowUR/>
-          </Link>
-        </header>
-        <ProjectFolder list={list} total={all.length}/>
-      </div>
-    </section>
-  );
-}
+  const list = chosen.slice(0, 3).map((p, i) => ({ p, n: i + 1 }));
+  // back → front: the second pick on the left, the third in the middle, the
+  // first in front on the right
+  const sheets = list.length === 3 ? [list[1], list[2], list[0]] : list.slice().reverse();
 
-// The folder is drawn at one size (424 × 354) and scaled as a whole, so the
-// pocket's clip path can stay in plain pixels. Bottom corners are
-// continuous-curvature and the same on both layers; the back stops 3px short
-// so no sliver of it shows under the pocket.
-const FOLDER_BACK  = 'M0 24 C0 11 11 0 24 0 L146 0 C160 0 166 5 174 14 L182 23 C188 29 194 31 204 31 L400 31 C413 31 424 42 424 55 L424 312 C424 341 414 351 385 351 L39 351 C10 351 0 341 0 312 Z';
-const FOLDER_FRONT = 'M0 168 C0 152 12 140 28 140 L176 140 C214 140 222 80 262 80 L396 80 C412 80 424 92 424 108 L424 314 C424 344 414 354 384 354 L40 354 C10 354 0 344 0 314 Z';
-
-function ProjectFolder({ list, total }){
   const ref = useRef(null);
-  const [open, setOpen]   = useState(false);
-  const [scale, setScale] = useState(1.12);
-  // back → front: the first pick is the sheet on top, with the turned corner
-  const sheets = list.slice().reverse();
+  const eng = useRef(null);
+  const [open, setOpen] = useState(false);
 
-  // fit the column: full size on a desktop, smaller on a phone, always
-  // leaving room on both sides for the fan
+  // the engine: springs → CSS variables, one rAF loop while anything moves
   useEffect(() => {
-    // (measured on the section, not the folder's own column, which is sized
-    // by the folder itself)
-    const el = ref.current && ref.current.closest('.feat-split');
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const fit = () => {
-      const stacked = window.matchMedia('(max-width: 860px)').matches;
-      const room = stacked ? el.clientWidth - 64 : el.clientWidth * .46;
-      setScale(clamp(room / 424, .6, 1.12));
+    const el = ref.current; if (!el) return;
+    const real   = Array.prototype.slice.call(el.querySelectorAll('.hf-in > .pf-sheet'));
+    const ghosts = Array.prototype.slice.call(el.querySelectorAll('.hf-glass .pf-sheet'));
+    const glass  = el.querySelector('.hf-glass');
+    const still  = reduceMotion();
+    const f = {
+      front: new Spring(0, 230, 21), out: new Spring(0, 200, 18),
+      tx: new Spring(0, 120, 16), ty: new Spring(0, 120, 16),
+      sh: real.map(() => ({ o: new Spring(0, 200, 17), l: new Spring(0, 300, 22) })),
+      hist: [], raf: 0, last: 0, timers: [],
     };
-    const ro = new ResizeObserver(fit);
-    ro.observe(el);
-    return () => ro.disconnect();
+    eng.current = f;
+    const springs = () => [f.front, f.out, f.tx, f.ty].concat(...f.sh.map(s => [s.o, s.l]));
+    const idle = () => springs().every(s => Math.abs(s.t - s.x) < 1e-4 && Math.abs(s.v) < 1e-4);
+
+    function paint(now){
+      const o1 = Math.max(0, f.front.x);   // never past shut: a backward tip would shrink the front off the back's edges
+      glass.style.clipPath = frontOutline(o1);
+      el.style.setProperty('--o1', o1.toFixed(4));
+      el.style.setProperty('--tx', f.tx.x.toFixed(3) + 'deg');
+      el.style.setProperty('--ty', f.ty.x.toFixed(3) + 'deg');
+      f.sh.forEach((s, i) => {
+        const st = real[i].style, gs = ghosts[i] && ghosts[i].style;
+        const o2 = s.o.x.toFixed(4), lift = (s.l.x * 22 * clamp(s.o.x, 0, 1)).toFixed(2) + 'px', lr = (s.l.x * (i - 1) * -2).toFixed(2) + 'deg';
+        st.setProperty('--o2', o2); st.setProperty('--lift', lift); st.setProperty('--lr', lr);
+        if (gs){ gs.setProperty('--o2', o2); gs.setProperty('--lift', lift); gs.setProperty('--lr', lr); }   // the copy behind the glass moves with it
+      });
+    }
+    function loop(now){
+      const dt = Math.min(.5, (now - f.last) / 1000); f.last = now;
+      [f.front, f.out, f.tx, f.ty].forEach(s => s.step(dt));
+      f.hist.push([now, f.out.t]); while (f.hist.length > 2 && f.hist[1][0] < now - 300) f.hist.shift();
+      f.sh.forEach((s, i) => {
+        let t = f.out.t;
+        for (let j = f.hist.length - 1; j >= 0; j--) if (f.hist[j][0] <= now - (FOLD_LAG[i] || 0)){ t = f.hist[j][1]; break; }
+        s.o.t = t; s.o.step(dt); s.l.step(dt);
+      });
+      paint(now);
+      f.raf = idle() ? 0 : requestAnimationFrame(loop);
+    }
+    f.kick = () => {
+      if (still){ springs().forEach(s => { s.x = s.t; s.v = 0; }); f.sh.forEach(s => { s.o.x = s.o.t = f.out.t; }); paint(); return; }
+      if (!f.raf){ f.last = performance.now(); f.raf = requestAnimationFrame(loop); }
+    };
+    f.set = (front, out) => { f.front.t = front; f.out.t = out; f.kick(); };
+    paint();
+
+    const hoverable = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const lean = e => {
+      if (!hoverable() || f.out.t < .9) return;
+      const r = el.getBoundingClientRect();
+      f.ty.t = clamp((e.clientX - r.left) / r.width * 2 - 1, -1, 1) * 7;
+      f.tx.t = -clamp((e.clientY - r.top) / r.height * 2 - 1, -1, 1) * 4;
+      f.kick();
+    };
+    el.addEventListener('pointermove', lean);
+    const lifts = real.map((s, i) => {
+      const on = () => { if (hoverable()){ f.sh[i].l.t = 1; f.kick(); } };
+      const off = () => { f.sh[i].l.t = 0; f.kick(); };
+      s.addEventListener('pointerenter', on); s.addEventListener('pointerleave', off);
+      return () => { s.removeEventListener('pointerenter', on); s.removeEventListener('pointerleave', off); };
+    });
+    return () => {
+      if (f.raf) cancelAnimationFrame(f.raf);
+      f.timers.forEach(clearTimeout);
+      el.removeEventListener('pointermove', lean);
+      lifts.forEach(u => u());
+      eng.current = null;
+    };
   }, []);
 
-  // On a phone nothing hovers: the first tap opens the folder, and only then
-  // do the sheets and the pocket behave as links. A tap elsewhere closes it.
+  // the entrance: once the name is up, the front lets the sheets out of the
+  // pocket and shuts flush behind them
+  useEffect(() => {
+    const f = eng.current; if (!f || !ready) return;
+    const later = (ms, fn) => f.timers.push(setTimeout(fn, ms));
+    later(1050, () => { if (!f.opened){ f.front.t = .38; f.kick(); } });
+    later(1140, () => { if (!f.opened){ f.out.t = FOLD_REST.out; f.kick(); } });
+    later(1380, () => { if (!f.opened){ f.front.t = FOLD_REST.front; f.kick(); } });
+  }, [ready]);
+
+  // open ↔ rest. Closing: the sheets start sinking first, the front follows
+  // 80 ms later; opening: everything at once (the sheets lag by themselves).
+  useEffect(() => {
+    const f = eng.current; if (!f) return;
+    clearTimeout(f.shut);
+    if (open){ f.opened = true; f.set(FOLD_OPEN.front, FOLD_OPEN.out); return; }
+    if (!f.opened) return;
+    f.out.t = FOLD_REST.out; f.tx.t = 0; f.ty.t = 0; f.kick();
+    f.shut = setTimeout(() => { f.front.t = FOLD_REST.front; f.kick(); }, 80);
+  }, [open]);
+
+  // a tap elsewhere closes it on a phone
   useEffect(() => {
     if (!open) return;
     const away = e => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
@@ -375,48 +487,55 @@ function ProjectFolder({ list, total }){
 
   const hover = () => window.matchMedia('(hover: hover)').matches;
   const firstTap = e => { if (!open && !hover()){ e.preventDefault(); setOpen(true); } };
+  const total = all.length;
 
   return (
-    <div className="pf-wrap rv rv-up" style={{ '--d': '.1s' }}>
-      <div ref={ref} className={'pf' + (open ? ' open' : '')} style={{ '--s': scale }}
-           onPointerEnter={e => { if (e.pointerType === 'mouse') setOpen(true); }}
-           onPointerLeave={e => { if (e.pointerType === 'mouse') setOpen(false); }}
-           onFocus={e => { if (e.target.matches(':focus-visible')) setOpen(true); }}  // keyboard only: a tap must not open and follow in one go
-           onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
-        <div className="pf-in">
-          <svg className="pf-back" viewBox="0 0 424 354" aria-hidden="true">
-            <defs>
-              <linearGradient id="pf-back-g" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="#FF6A2E"/><stop offset="1" stopColor="#E8440F"/>
-              </linearGradient>
-            </defs>
-            <path d={FOLDER_BACK} fill="url(#pf-back-g)"/>
-          </svg>
-          {sheets.map((p, i) => (
-            <Link key={p.id} to={projectPath(p.id)} className={'pf-sheet pf-s' + (i + 1)}
-                  tabIndex={open ? 0 : -1} onClick={firstTap}>
-              <span className="pf-sheet-c">
-                <span className="pf-sheet-t">{splitTitle(p)[0]}</span>
-                <span className="pf-sheet-d">{p.summary}</span>
-                <span className="pf-sheet-r"/><span className="pf-sheet-r"/>
-              </span>
-            </Link>
-          ))}
-          <Link to="/work/" className="pf-front" onClick={firstTap}
-                aria-label={'Projects — view all ' + total}
-                style={{ clipPath: "path('" + FOLDER_FRONT + "')" }}>
-            <span className="pf-label">Projects</span>
-            <span className="pf-count">{total} projects ›</span>
+    <div ref={ref} className="hf"
+         onPointerEnter={e => { if (e.pointerType === 'mouse') setOpen(true); }}
+         onPointerLeave={e => { if (e.pointerType === 'mouse') setOpen(false); }}
+         onFocus={e => { if (e.target.matches(':focus-visible')) setOpen(true); }}  // keyboard only: a tap must not open and follow in one go
+         onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
+      <div className="hf-in">
+        <div className="hf-floor"/>
+        <svg className="pf-back" viewBox="0 0 424 354" aria-hidden="true">
+          <defs>
+            <linearGradient id="pf-back-g" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#FF6A2E"/><stop offset="1" stopColor="#E8440F"/>
+            </linearGradient>
+          </defs>
+          <path d={FOLDER_BACK} fill="url(#pf-back-g)"/>
+        </svg>
+        {sheets.map(({ p, n }, i) => (
+          <Link key={p.id} to={projectPath(p.id)} className={'pf-sheet pf-s' + (i + 1)}
+                tabIndex={open ? 0 : -1} onClick={firstTap} aria-label={p.title}>
+            <FolderSheet p={p} n={n}/>
           </Link>
-          <svg className="pf-edge" viewBox="0 0 424 354" aria-hidden="true">
-            <defs>
-              <linearGradient id="pf-edge-g" x1="0" y1="0" x2="0" y2="1">
-                <stop offset=".2" stopColor="#fff" stopOpacity=".6"/><stop offset=".55" stopColor="#fff" stopOpacity="0"/>
-              </linearGradient>
-            </defs>
-            <path d={FOLDER_FRONT} fill="none" stroke="url(#pf-edge-g)" strokeWidth="1.2"/>
-          </svg>
+        ))}
+        <div className="hf-shade" style={{ clipPath: "path('" + FOLDER_BACK + "')" }}/>
+        <div className="hf-glass" aria-hidden="true">
+          <div className="hf-glass-s">
+            <svg className="pf-back" viewBox="0 0 424 354"><path d={FOLDER_BACK} fill="url(#pf-back-g)"/></svg>
+            {sheets.map(({ p, n }, i) => (
+              <span key={p.id} className={'pf-sheet pf-s' + (i + 1)}><FolderSheet p={p} n={n}/></span>
+            ))}
+            <div className="hf-shade" style={{ clipPath: "path('" + FOLDER_BACK + "')" }}/>
+          </div>
         </div>
+        <Link to="/work/" className="pf-front" onClick={firstTap}
+              aria-label={'Projects — view all ' + total}
+              style={{ clipPath: "path('" + FOLDER_FRONT + "')" }}>
+          <span className="hf-tint"/>
+          <span className="pf-label">Projects</span>
+          <span className="pf-count">{total} projects ›</span>
+        </Link>
+        <svg className="pf-edge" viewBox="0 0 424 354" aria-hidden="true">
+          <defs>
+            <linearGradient id="pf-edge-g" x1="0" y1="0" x2="0" y2="1">
+              <stop offset=".2" stopColor="#fff" stopOpacity=".6"/><stop offset=".55" stopColor="#fff" stopOpacity="0"/>
+            </linearGradient>
+          </defs>
+          <path d={FOLDER_FRONT} fill="none" stroke="url(#pf-edge-g)" strokeWidth="1.2"/>
+        </svg>
       </div>
     </div>
   );
