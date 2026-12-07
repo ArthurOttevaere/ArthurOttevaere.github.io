@@ -20,6 +20,7 @@
      id:       "my-project",          // Unique ID — no spaces, no special chars.
      //                                  Also the page URL: #/work/my-project
      title:    "My Project Name",     // Displayed title
+     short:    "Short name",          // OPTIONAL — the name on its sheet in the home folder (default: the title before " — ")
      cat:      "Academic",            // Category: "Academic" | "Personal"
      year:     "2025",               // Year as a string (fallback / coarse label)
      date:     "2025-06-15",         // OPTIONAL precise completion date.
@@ -1414,6 +1415,7 @@ window.PORTFOLIO_DATA = {
     {
       id:       "chwapi",
       title:    "Surgical Scheduling Optimization",
+      short:    "Surgical",         // the name on its sheet in the home folder
       cat:      "Academic",
       year:     "2026",
       date:     "2026-06-09",
@@ -1545,10 +1547,10 @@ window.PORTFOLIO_DATA = {
     },
   ],
 
-  /* ── Home page — the "Selected work" grid ───────────────────────
-     Which projects show on the home page, and in what order. The grid
-     holds FOUR (two by two), so only the first four ids below are used —
-     the rest of the list is just a handy shortlist you can reorder.
+  /* ── Home page — the project folder in the hero ─────────────────
+     Which projects stick out of the folder. It holds THREE: the first id
+     is the sheet in front, the second on the left, the third in the
+     middle — the rest of the list is just a handy shortlist you can reorder.
      Leave the array empty ([]) to fall back to the automatic pick
      (the featured project first, then the most recent). */
   homeDeck: ["f1","recommender_system", "chwapi", "quantitative_decision_making", "ai_gesture_recognition", "dash"],
