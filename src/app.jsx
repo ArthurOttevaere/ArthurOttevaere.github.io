@@ -282,9 +282,16 @@ function Progress(){
   return <div className="progress at-top" ref={ref} aria-hidden="true"/>;
 }
 
+// The back-to-top button is a round chip: an ink disc with the orange
+// round end inside, carrying an arrow. It steps aside once the footer comes
+// into view, since the footer has its own way back up.
 function ToTop(){
   const [show, setShow] = useState(false);
-  useScrollFrame(() => { setShow(window.scrollY > window.innerHeight * 1.1); }, []);
+  useScrollFrame(() => {
+    const foot = document.querySelector('.foot');
+    const footIn = foot ? foot.getBoundingClientRect().top < window.innerHeight - 24 : false;
+    setShow(window.scrollY > window.innerHeight * 1.1 && !footIn);
+  }, []);
   return (
     <button type="button" className={'to-top' + (show ? ' show' : '')} tabIndex={show ? 0 : -1}
             aria-label="Back to top" title="Back to top"
@@ -292,7 +299,10 @@ function ToTop(){
               if (window.__lenis) window.__lenis.scrollTo(0, { duration: 1.1 });
               else window.scrollTo({ top: 0, behavior: reduceMotion() ? 'instant' : 'smooth' });
             }}>
-      <Icon.ArrowDown/>
+      <span className="to-top-c" aria-hidden="true"/>
+      <svg className="to-top-i" viewBox="0 0 18 18" aria-hidden="true">
+        <path d="M9 15V3.6M4 8.4 9 3.4l5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+      </svg>
     </button>
   );
 }
