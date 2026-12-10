@@ -8,132 +8,207 @@
       npm run og
   The script fills it through window.setCard({...}); nothing is hard-coded.
 
-  THE CARD IS THE BOOT SPLASH, HELD STILL: the signature orange full-bleed,
-  everything on it in ink. It is the same image as the favicon, so a link and
-  a tab read as one thing — and in a feed of white and grey cards, an orange
-  rectangle is what stops the scroll. Both faces (site and project) share the
-  field, the corners and the type; only the middle changes.
+  THE CARD IS THE HOME PAGE, HELD STILL: the paper field, the name on the
+  left with its orange dot, the project folder on the right.
+    site     the name, and the folder with the three home-deck sheets fanned
+    project  the title, and that project's cover peeking out of the folder
+  The folder is the hero's own (assets/css/site.css, "The project folder"),
+  copied here at rest: the card must render on its own, from any origin.
+  Picked in lab/og (Dec 2026).
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
 <style>
   :root{
-    --paper:#F6F4EF; --ink:#101014; --accent:#FF4A12;
-    --f:'Archivo',Arial,sans-serif; --v:'Instrument Serif',Georgia,serif; --m:'Geist Mono',monospace;
-    --quiet:.72;              /* the corner labels, one step back from the title */
+    --paper:#F6F4EF; --ink:#101014; --muted:#67656C; --accent:#FF4A12;
+    --f:'Archivo','Helvetica Neue',Arial,sans-serif;
+    --sys:-apple-system,BlinkMacSystemFont,'SF Pro Display',var(--f);
   }
   *{margin:0;padding:0;box-sizing:border-box}
-  html,body{width:1200px;height:630px}
-  body{
-    font-family:var(--f);color:var(--ink);
-    background-color:var(--accent);
-    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .15 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  }
-  .card{width:1200px;height:630px;padding:52px 60px;display:flex;flex-direction:column;position:relative;overflow:hidden}
+  html,body{width:1200px;height:630px;overflow:hidden}
+  body{font-family:var(--f);color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased}
+  .card{position:relative;width:1200px;height:630px;overflow:hidden;background:var(--paper)}
 
-  /* corners — the same four labels on both faces */
-  .top{display:flex;align-items:center;justify-content:space-between;gap:20px}
-  .brand{display:flex;align-items:center;gap:12px;font-family:var(--m);font-size:19px;letter-spacing:.02em;opacity:var(--quiet)}
-  .brand svg{height:21px;width:auto}
-  .kicker{font-family:var(--m);font-size:17px;letter-spacing:.1em;text-transform:uppercase;opacity:var(--quiet)}
-  .bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:24px}
-  .tagline{font-family:var(--m);font-size:17px;letter-spacing:.1em;text-transform:uppercase;opacity:var(--quiet)}
+  /* the one mention: logo + address, bottom left */
+  .url{position:absolute;left:64px;bottom:50px;display:flex;align-items:center;gap:11px;font-weight:500;font-size:21px;letter-spacing:-.005em;color:var(--muted)}
+  .url svg{height:17px;width:auto;color:var(--ink)}
+  .url svg circle{fill:var(--accent)}
 
-  .dot{border-radius:50%;background:var(--ink);flex:none}
+  .dot{display:inline-block;border-radius:50%;background:var(--accent);flex:none}
 
-  /* site face — the hero lockup, narrow over wide */
-  .site{flex:1;display:flex;flex-direction:column;justify-content:center}
-  .l1{display:flex;align-items:baseline;line-height:.8}
-  .first{font-weight:850;font-stretch:62%;font-size:132px;letter-spacing:-.012em}
-  .last{font-weight:850;font-stretch:125%;font-size:132px;letter-spacing:-.014em;line-height:.8;white-space:nowrap}
-  .l1 .dot{width:23px;height:23px;margin-left:9px}
+  /* site face — the hero name: one size for both lines, each line run edge
+     to edge on the width axis (see fitName) */
+  .name{position:absolute;left:64px;top:0;bottom:0;width:600px;display:flex;flex-direction:column;justify-content:center;gap:.02em;
+    font-weight:850;line-height:.8;letter-spacing:-.005em}
+  .name .ln{display:inline-flex;align-items:baseline;white-space:nowrap;align-self:flex-start}
+  .name .dot{width:.16em;height:.16em;margin-left:.04em}
 
-  /* project face — text left, cover right */
-  .proj{flex:1;display:grid;grid-template-columns:1fr 430px;gap:52px;align-items:center;padding-top:26px}
-  .ptext{display:flex;flex-direction:column;gap:18px;min-width:0}
-  .ptitle{font-weight:800;font-stretch:104%;font-size:66px;line-height:1.02;letter-spacing:-.035em}
-  /* the dot rides the last word: on its own it would wrap to a line of its
-     own the moment a title needs two. */
-  .ptitle .tail{white-space:nowrap}
-  .ptitle .dot{width:16px;height:16px;display:inline-block;vertical-align:baseline;margin-left:5px}
-  .psub{font-family:var(--v);font-style:italic;font-size:30px;line-height:1.18;opacity:.82}
-  /* the cover sits in an ink mount: on a saturated field a photo needs a
-     border to stop looking pasted on. */
-  .shot{width:430px;height:392px;border-radius:22px;overflow:hidden;background:rgba(16,16,20,.16);box-shadow:0 0 0 5px var(--ink)}
-  .shot img{width:100%;height:100%;object-fit:cover;display:block}
+  /* project face — two pills, the title, the subtitle */
+  .ptext{position:absolute;left:64px;top:0;bottom:110px;width:600px;display:flex;flex-direction:column;justify-content:center}
+  .meta{display:flex;gap:8px;margin-bottom:26px}
+  .meta span{font-weight:500;font-size:17px;line-height:1;padding:9px 14px;border-radius:999px;background:rgba(16,16,20,.07)}
+  .ptitle{font-weight:800;font-stretch:104%;font-size:66px;letter-spacing:-.035em;line-height:1}
+  .ptitle .tail{white-space:nowrap}   /* the dot rides the last word */
+  .ptitle .dot{width:.2em;height:.2em;margin-left:.06em}
+  .psub{font-weight:400;font-size:27px;line-height:1.3;letter-spacing:-.01em;color:var(--muted);margin-top:20px;text-wrap:balance}
+
+  /* ─── the folder (from site.css, at rest) ──────────────────────────── */
+  .hf{position:absolute;left:716px;top:-20px;width:424px;height:560px}
+  .proj-on .hf{left:722px;top:-10px}
+  .hf-in{position:absolute;left:0;top:0;width:424px;height:560px}
+  .pf-back,.pf-front,.pf-edge{position:absolute;left:0;top:206px;width:424px;height:354px;display:block;overflow:visible}
+  .pf-back{filter:drop-shadow(0 22px 26px rgba(232,68,15,.28)) drop-shadow(0 4px 6px rgba(20,60,110,.08))}
+  .pf-front{z-index:5;color:#fff;-webkit-backdrop-filter:blur(9px) saturate(1.6);backdrop-filter:blur(9px) saturate(1.6)}
+  .pf-edge{z-index:6}
+  .hf-tint{position:absolute;inset:0;
+    background:radial-gradient(70% 60% at 62% 30%,rgba(255,230,214,.42),transparent 70%),linear-gradient(180deg,rgba(255,168,128,.58),rgba(255,120,74,.74))}
+  .pf-label{position:absolute;z-index:1;left:28px;bottom:46px;font-family:var(--sys);font-size:33px;font-weight:600;letter-spacing:-.015em;line-height:1}
+  .pf-count{position:absolute;z-index:1;left:29px;bottom:25px;font-family:var(--sys);font-size:13px;font-weight:500;color:rgba(130,34,0,.6)}
+  .hf-floor{position:absolute;left:34px;width:356px;top:540px;height:38px;border-radius:50%;background:rgba(120,40,0,.22);filter:blur(16px)}
+
+  /* the three sheets, fanned (the hero's open pose at --o2 = .82) */
+  .pf-sheet{position:absolute;left:114px;top:244px;width:196px;height:262px;padding:7px 7px 0;
+    background:#fff;border-radius:11px;color:#15171a;overflow:hidden;
+    box-shadow:0 0 0 .5px rgba(20,24,30,.10),0 1px 2px rgba(20,24,30,.08),0 12px 28px -6px rgba(20,24,30,.28);
+    transform:translate(calc(var(--x0) + (var(--x1) - var(--x0)) * var(--o2)), calc(var(--y0) + (var(--y1) - var(--y0)) * var(--o2)))
+              rotate(calc(var(--r0) + (var(--r1) - var(--r0)) * var(--o2)))
+              scale(calc(var(--k0) + (1 - var(--k0)) * var(--o2)))}
+  .pf-s1{--o2:.82;--x0:-44px;--y0:6px;--r0:-6deg;--k0:.6;--x1:-98px;--y1:-104px;--r1:-12deg;z-index:1}
+  .pf-s2{--o2:.82;--x0:-8px;--y0:-4px;--r0:-1.5deg;--k0:.6;--x1:-4px;--y1:-150px;--r1:-2deg;z-index:2}
+  .pf-s3{--o2:.82;--x0:30px;--y0:2px;--r0:4deg;--k0:.6;--x1:96px;--y1:-118px;--r1:10deg;z-index:3}
+  .pf-sheet > *{display:block}
+  .fc-img{height:118px;border-radius:6px;overflow:hidden;background:#EDEEF0}
+  .fc-img img{display:block;width:100%;height:100%;object-fit:cover}
+  .fc-t{margin:12px 5px 0;font:700 20px/1.02 var(--f);letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fc-d{margin:7px 5px 0;font:400 10.5px/1.4 var(--sys);color:#7D828A;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .fc-f{position:absolute;left:12px;right:12px;bottom:11px;display:flex;align-items:center;gap:4px}
+  .fc-f span{font:500 9.5px/1 var(--sys);color:#4A4F57;background:#F1F2F4;border-radius:999px;padding:4px 7px;white-space:nowrap}
+  .fc-f em{margin-left:auto;font:500 15px/1 var(--f);font-style:normal;color:#B4B8BE}
+
+  /* a project face holds one sheet: its cover, tilted, half out of the pocket */
+  .pf-big{position:absolute;left:66px;top:168px;width:300px;height:230px;padding:8px;background:#fff;border-radius:14px;overflow:hidden;
+    box-shadow:0 0 0 .5px rgba(20,24,30,.10),0 1px 2px rgba(20,24,30,.08),0 16px 34px -8px rgba(20,24,30,.32);transform:rotate(-5.5deg)}
+  .pf-big img{display:block;width:100%;height:100%;object-fit:cover;border-radius:8px}
 
   .hidden{display:none!important}
 </style>
 </head>
 <body>
-<div class="card">
-  <div class="top">
-    <span class="brand">
-      <svg viewBox="0 0 1098 552" fill="currentColor">
-        <path d="M240 552Q189 552 145 545Q101 538 68.5 520.5Q36 503 18 472.5Q0 442 0 394Q0 331 33.5 294.5Q67 258 129 240.5Q191 223 276.5 218Q362 213 467 213V202Q467 175 453 158.5Q439 142 413.5 134.5Q388 127 353 127Q332 127 306 130.5Q280 134 261 143.5Q242 153 242 172V176H14Q13 172 13 169.5Q13 167 13 163Q13 116 52.5 79Q92 42 170 21Q248 0 362 0Q467 0 540.5 17.5Q614 35 652.5 73Q691 111 691 175V372Q691 388 699 399.5Q707 411 723 411H778V532Q760 539 725.5 545.5Q691 552 653 552Q599 552 565 542.5Q531 533 513 517Q495 501 487 482H479Q450 503 414.5 519Q379 535 336 543.5Q293 552 240 552ZM307 426Q322 426 348 422.5Q374 419 401.5 410Q429 401 448 386Q467 371 467 347V314Q380 314 325.5 322.5Q271 331 246 346Q221 361 221 382Q221 401 233.5 410.5Q246 420 266 423Q286 426 307 426Z"/>
-        <circle cx="963" cy="405" r="135"/>
+<div class="card" id="card">
+  <h1 class="name" id="site">
+    <span class="ln"><span class="w" id="first">ARTHUR</span><span class="dot"></span></span>
+    <span class="ln"><span class="w" id="last">OTTEVAERE</span></span>
+  </h1>
+
+  <div class="ptext hidden" id="proj">
+    <div class="meta" id="meta"></div>
+    <div class="ptitle" id="ptitle"></div>
+    <div class="psub" id="psub"></div>
+  </div>
+
+  <div class="hf">
+    <div class="hf-in">
+      <div class="hf-floor"></div>
+      <svg class="pf-back" viewBox="0 0 424 354" aria-hidden="true">
+        <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF6A2E"/><stop offset="1" stop-color="#E8440F"/></linearGradient></defs>
+        <path id="back" fill="url(#bg)"/>
       </svg>
-      <span id="brandUrl">arthurottevaere.github.io</span>
-    </span>
-    <span class="kicker" id="kicker"></span>
-  </div>
-
-  <div class="site" id="site">
-    <div class="l1"><span class="first" id="first">ARTHUR</span><span class="dot"></span></div>
-    <div class="last" id="last">OTTEVAERE</div>
-  </div>
-
-  <div class="proj hidden" id="proj">
-    <div class="ptext">
-      <div class="ptitle" id="ptitle"></div>
-      <div class="psub" id="psub"></div>
+      <div id="sheets"></div>
+      <div class="pf-front" id="front"><span class="hf-tint"></span><span class="pf-label">Projects</span><span class="pf-count" id="count"></span></div>
+      <svg class="pf-edge" viewBox="0 0 424 354" aria-hidden="true">
+        <defs><linearGradient id="eg" x1="0" y1="0" x2="0" y2="1"><stop offset=".2" stop-color="#fff" stop-opacity=".6"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+        <path id="edge" fill="none" stroke="url(#eg)" stroke-width="1.2"/>
+      </svg>
     </div>
-    <div class="shot"><img id="shot" alt=""/></div>
   </div>
 
-  <div class="bottom">
-    <span class="tagline" id="tagline"></span>
-    <span class="kicker" id="foot"></span>
+  <div class="url">
+    <svg viewBox="0 0 1098 552" fill="currentColor" aria-hidden="true">
+      <path d="M240 552Q189 552 145 545Q101 538 68.5 520.5Q36 503 18 472.5Q0 442 0 394Q0 331 33.5 294.5Q67 258 129 240.5Q191 223 276.5 218Q362 213 467 213V202Q467 175 453 158.5Q439 142 413.5 134.5Q388 127 353 127Q332 127 306 130.5Q280 134 261 143.5Q242 153 242 172V176H14Q13 172 13 169.5Q13 167 13 163Q13 116 52.5 79Q92 42 170 21Q248 0 362 0Q467 0 540.5 17.5Q614 35 652.5 73Q691 111 691 175V372Q691 388 699 399.5Q707 411 723 411H778V532Q760 539 725.5 545.5Q691 552 653 552Q599 552 565 542.5Q531 533 513 517Q495 501 487 482H479Q450 503 414.5 519Q379 535 336 543.5Q293 552 240 552ZM307 426Q322 426 348 422.5Q374 419 401.5 410Q429 401 448 386Q467 371 467 347V314Q380 314 325.5 322.5Q271 331 246 346Q221 361 221 382Q221 401 233.5 410.5Q246 420 266 423Q286 426 307 426Z"/>
+      <circle cx="963" cy="405" r="135"/>
+    </svg>
+    <span id="brandUrl">arthurottevaere.github.io</span>
   </div>
 </div>
 
 <script>
-// Fill the card, then shrink the title until it fits its box (long project
-// names must not push the cover off the card). The fit has to wait for
-// Archivo: measured against a fallback face, every size comes out wrong.
+// the hero's folder outlines (src/home.jsx)
+const FOLDER_BACK  = 'M0 24 C0 11 11 0 24 0 L146 0 C160 0 166 5 174 14 L182 23 C188 29 194 31 204 31 L400 31 C413 31 424 42 424 55 L424 312 C424 341 414 351 385 351 L39 351 C10 351 0 341 0 312 Z';
+const FOLDER_FRONT = 'M0 168 C0 152 12 140 28 140 L176 140 C214 140 222 80 262 80 L396 80 C412 80 424 92 424 108 L424 314 C424 344 414 354 384 354 L40 354 C10 354 0 344 0 314 Z';
+document.getElementById('back').setAttribute('d', FOLDER_BACK);
+document.getElementById('edge').setAttribute('d', FOLDER_FRONT);
+document.getElementById('front').style.clipPath = "path('" + FOLDER_FRONT + "')";
+document.getElementById('front').style.webkitClipPath = "path('" + FOLDER_FRONT + "')";
+
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const img = src => { const i = document.createElement('img'); i.src = src || ''; return i; };
+
+// The name, as the hero fits it: the size comes from the last name at 68 on
+// the width axis, then each line finds the stretch that runs it to the width.
+function fitName(){
+  const box = document.getElementById('site'), W = box.clientWidth;
+  const lines = box.querySelectorAll('.ln');
+  const at = (l, st) => { l.querySelector('.w').style.fontStretch = st + '%'; return l.offsetWidth; };
+  box.style.fontSize = '100px';
+  box.style.fontSize = (100 * W / at(lines[1], 68)).toFixed(2) + 'px';
+  lines.forEach(l => {
+    let lo = 62, hi = 125;
+    for (let i = 0; i < 18; i++){ const m = (lo + hi) / 2; if (at(l, m) > W) hi = m; else lo = m; }
+    at(l, lo);
+  });
+}
+
+// Fill the card. Resolves once the fonts and every picture are in, so the
+// caller can shoot straight away.
 window.setCard = async function(o){
   await document.fonts.ready;
-  document.getElementById('kicker').textContent  = o.kicker || '';
-  document.getElementById('tagline').textContent = o.tagline || '';
-  document.getElementById('foot').textContent    = o.foot || '';
+  const card = document.getElementById('card');
   const site = document.getElementById('site'), proj = document.getElementById('proj');
+  const sheets = document.getElementById('sheets');
+  sheets.textContent = '';
+  document.getElementById('count').textContent = o.count || '';
+
   if (o.mode === 'project'){
+    card.classList.add('proj-on');
     site.classList.add('hidden'); proj.classList.remove('hidden');
+    const meta = document.getElementById('meta'); meta.textContent = '';
+    (o.meta || []).filter(Boolean).forEach(m => meta.appendChild(el('span', '', m)));
     const t = document.getElementById('ptitle');
     const words = String(o.title || '').split(/\s+/).filter(Boolean);
-    const tail = document.createElement('span'); tail.className = 'tail';
-    tail.textContent = words.pop() || '';
-    tail.appendChild(document.createElement('span')).className = 'dot';
+    const tail = el('span', 'tail', words.pop() || '');
+    tail.appendChild(el('span', 'dot'));
     t.textContent = words.length ? words.join(' ') + ' ' : '';
     t.appendChild(tail);
     document.getElementById('psub').textContent = o.subtitle || '';
-    const img = document.getElementById('shot');
-    if (o.image) img.src = o.image; else img.parentElement.style.display = 'none';
-    const box = t.parentElement;                            // .ptext
-    let size = 66;
-    t.style.fontSize = size + 'px';
-    while (box.scrollHeight > 400 && size > 30){ size -= 2; t.style.fontSize = size + 'px'; }
+    // a long title steps down until it holds on three lines
+    let size = 66; t.style.fontSize = size + 'px';
+    while (t.scrollHeight > size * 3.05 && size > 36){ size -= 2; t.style.fontSize = size + 'px'; }
+    if (o.image){ const big = el('div', 'pf-big'); big.appendChild(img(o.image)); sheets.appendChild(big); }
   } else {
+    card.classList.remove('proj-on');
     proj.classList.add('hidden'); site.classList.remove('hidden');
-    document.getElementById('first').textContent = (o.first || 'ARTHUR').toUpperCase();
-    const last = document.getElementById('last');
-    last.textContent = (o.last || 'OTTEVAERE').toUpperCase();
-    let size = 132;                                          // fit the last name to the card
-    last.style.fontSize = size + 'px';
-    while (last.scrollWidth > 1080 && size > 60){ size -= 2; last.style.fontSize = size + 'px'; }
-    document.getElementById('first').style.fontSize = size + 'px';
+    document.getElementById('first').textContent = String(o.first || 'Arthur').toUpperCase();
+    document.getElementById('last').textContent  = String(o.last || 'Ottevaere').toUpperCase();
+    fitName();
+    // back → front, the way the hero stacks them: 2nd left, 3rd middle, 1st right
+    const d = o.deck || [];
+    const order = d.length === 3 ? [d[1], d[2], d[0]] : d.slice().reverse();
+    order.forEach((p, i) => {
+      const s = el('div', 'pf-sheet pf-s' + (i + 1));
+      const pic = el('span', 'fc-img'); pic.appendChild(img(p.image)); s.appendChild(pic);
+      s.appendChild(el('span', 'fc-t', p.short));
+      s.appendChild(el('span', 'fc-d', p.summary));
+      const f = el('span', 'fc-f');
+      (p.tags || []).slice(0, 2).forEach(x => f.appendChild(el('span', '', x)));
+      f.appendChild(el('em', '', String(p.n).padStart(2, '0')));
+      s.appendChild(f);
+      sheets.appendChild(s);
+    });
   }
+  await Promise.all(Array.from(document.images).map(i => i.complete ? null : new Promise(r => { i.onload = i.onerror = r; })));
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  return true;
 };
 </script>
 </body>

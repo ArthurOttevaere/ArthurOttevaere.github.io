@@ -135,12 +135,12 @@ async function pages(){
   const copy = D.copy || {};
   const name = P.name || 'Arthur Ottevaere';
   const template = await readFile('index.html', 'utf8');
-  const siteImage = SITE + '/assets/og/site.jpg?v=2';
+  const siteImage = SITE + '/assets/og/site.jpg?v=3';
 
   // A project's preview: its generated card if `npm run og` has been run,
   // otherwise its cover image, otherwise the site card.
   const imageFor = p => {
-    if (existsSync(`assets/og/${p.id}.jpg`)) return `${SITE}/assets/og/${p.id}.jpg?v=2`;
+    if (existsSync(`assets/og/${p.id}.jpg`)) return `${SITE}/assets/og/${p.id}.jpg?v=3`;
     if (p.cover && p.cover.startsWith('/'))  return SITE + p.cover;
     if (p.cover && /^https?:/.test(p.cover)) return p.cover;
     return siteImage;
