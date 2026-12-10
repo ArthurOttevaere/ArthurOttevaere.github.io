@@ -618,8 +618,20 @@ function mountGlobe(root, W, topo){
   });
 
   let drag = null, hoverEl = null;
+  // Only the globe itself turns the globe. The square around it (sky, ring
+  // of text) lets the page scroll: the stage allows vertical panning, and a
+  // touch that lands on the disc cancels the pan before it starts.
+  const onDisc = e => {
+    const r = svg.getBoundingClientRect(), s = 800 / r.width;
+    return Math.hypot((e.clientX - r.left) * s - C, (e.clientY - r.top) * s - C) <= R * state.k + 4;
+  };
+  on(svg, 'touchstart', e => {
+    const t = e.touches[0];
+    if (e.touches.length === 1 && t && onDisc(t) && !(e.target.closest && e.target.closest('.gl-mark'))) e.preventDefault();
+  }, { passive:false });
   on(svg, 'pointerdown', e => {
     if (e.target.closest('.gl-mark')) return;
+    if (!onDisc(e)) return;
     drag = { x:e.clientX, y:e.clientY, rot:state.rot.slice(), moved:false, id:e.pointerId };
   });
   on(window, 'pointermove', e => {

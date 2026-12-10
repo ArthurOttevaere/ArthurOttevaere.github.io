@@ -224,6 +224,11 @@ function ProjectPage({ id }){
         <Words as="h1" className="pp-title" text={p.title} dot/>
         {p.subtitle ? <p className="pp-sub rv rv-up">{p.subtitle}</p> : null}
 
+        <div className="pp-cover rv rv-media">
+          <CoverArt cover={p.cover} title={p.title} eager priority
+                    sizes="(max-width:1376px) calc(100vw - 2 * clamp(24px,4.6vw,48px)), 1184px"/>
+        </div>
+
         <div className={'pp-intro' + (repo ? ' has-repo' : '')}>
           <div className="pp-intro-l">
             <p className="pp-lead rv rv-up">{p.summary}</p>
@@ -236,10 +241,6 @@ function ProjectPage({ id }){
           {repo ? <RepoFolder url={repo.url} p={p}/> : null}
         </div>
 
-        <div className="pp-cover rv rv-media">
-          <CoverArt cover={p.cover} title={p.title} eager priority
-                    sizes="(max-width:1376px) calc(100vw - 2 * clamp(24px,4.6vw,48px)), 1184px"/>
-        </div>
       </header>
 
       <div className="shell pp-body">

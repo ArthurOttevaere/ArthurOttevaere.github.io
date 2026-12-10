@@ -197,6 +197,37 @@ function Nav({ route, theme, toggle, menuOpen, setMenuOpen }){
 
 function Menu({ open, route, close, theme, toggle }){
   const P = PROFILE();
+  const bodyRef = useRef(null);
+  // The page you are on is set wide (Archivo's width axis), but on a phone a
+  // long word set wide runs off the screen. Each label gets the widest
+  // setting that still fits its row, measured on a hidden copy so a running
+  // transition never skews the reading.
+  useLayoutEffect(() => {
+    const body = bodyRef.current; if (!body) return;
+    const fit = () => {
+      const probe = document.createElement('span');
+      probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;left:-9999px;top:0';
+      body.appendChild(probe);
+      body.querySelectorAll('.menu-link').forEach(a => {
+        const lbl = a.querySelector('.lbl'), n = a.querySelector('.n');
+        const cs = getComputedStyle(lbl);
+        ['fontFamily','fontSize','fontWeight','fontStyle','letterSpacing','textTransform'].forEach(k => { probe.style[k] = cs[k]; });
+        probe.textContent = lbl.textContent;
+        const room = a.clientWidth - (n ? n.offsetWidth + 12 : 0) - 4;
+        let w = 125;
+        for (; w > 62; w -= 3){
+          probe.style.fontVariationSettings = "'wdth' " + w;
+          if (probe.offsetWidth <= room) break;
+        }
+        a.style.setProperty('--wmax', Math.max(62, w));
+      });
+      probe.remove();
+    };
+    fit();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, []);
   useEffect(() => {
     if (!open) return;
     const key = e => { if (e.key === 'Escape') close(); };
@@ -216,7 +247,7 @@ function Menu({ open, route, close, theme, toggle }){
   return (
     <div className={'menu' + (open ? ' open' : '')} aria-hidden={!open}>
       <span className="menu-flood" aria-hidden="true"/>
-      <div className="menu-body">
+      <div className="menu-body" ref={bodyRef}>
       {TABS.map((n, i) => (
         <Link key={n.route} to={n.to} className={'menu-link' + (route === n.route ? ' on' : '')}
               style={{ '--i': i }} tabIndex={open ? 0 : -1} onClick={close}

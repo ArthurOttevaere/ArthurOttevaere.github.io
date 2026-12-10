@@ -427,10 +427,17 @@ function fly(update, from, findTo){
   const k = a.width / w;
   const copy = from.cloneNode(true);
   copy.className = 'fly';
-  copy.querySelectorAll('.flag').forEach(el => el.remove());
   copy.querySelectorAll('img').forEach(el => { el.loading = 'eager'; el.decoding = 'sync'; });
+  // A hovered card has closed its frame in around a picture that did not
+  // move: the copy starts with the picture at that same zoom, so the first
+  // frame of the flight is exactly the card you clicked.
+  const pic = from.querySelector('img,svg');
+  const zoom = pic ? (pic.getBoundingClientRect().width / a.width) || 1 : 1;
+  const copyPic = copy.querySelector('img,svg');
+  if (copyPic && zoom > 1.001) copyPic.style.transform = 'scale(' + zoom + ')';
   copy.style.cssText = 'left:' + (a.left + a.width / 2 - w / 2) + 'px;top:' + (a.top + a.height / 2 - h / 2) + 'px;'
-    + 'width:' + w + 'px;height:' + h + 'px;border-radius:' + (radius / k) + 'px;transform:scale(' + k + ')';
+    + 'width:' + w + 'px;height:' + h + 'px;border-radius:0;transform:scale(' + k + ');'
+    + 'clip-path:inset(0 round ' + (radius / k) + 'px)';
   document.body.appendChild(copy);
   from.style.visibility = 'hidden';
 
@@ -442,21 +449,40 @@ function fly(update, from, findTo){
     ReactDOM.flushSync(update);
     leaving.forEach(an => an.cancel());
     page().forEach(el => el.animate({ opacity: [0, 1] }, { duration: 280, easing: 'ease-out' }));
-
     const to = findTo();
+    if (to){ settleReveal(to); to.style.opacity = '0'; }   // hidden until the copy reaches it
+    // The cover it lands on asks for a bigger copy of the picture than the
+    // card had. The copy holds still (it is the same picture) until that copy
+    // is decoded, so the landing never dissolves into an empty grey box; a
+    // slow network gets a short grace, never a frozen page.
+    const img = to && to.querySelector('img');
+    const ready = img && img.decode && !(img.complete && img.naturalWidth)
+      ? Promise.race([img.decode().catch(() => {}), wait(260)]) : Promise.resolve();
+    return ready.then(() => to);
+  }).then(to => {
     let end = start;
     if (to){
-      settleReveal(to);
+      to.style.opacity = '';
       const b = to.getBoundingClientRect();
       const dx = b.left + b.width / 2 - (a.left + a.width / 2);
       const dy = b.top + b.height / 2 - (a.top + a.height / 2);
-      end = 'translate(' + dx + 'px,' + dy + 'px) scale(' + b.width / w + ')';
+      // A card and the cover it opens into are not the same shape (4:3 and
+      // 2:1). The copy grows until it covers the landing box, and its edges
+      // close in to that box's shape on the way, so it lands exactly on the
+      // cover instead of spilling over the text above and below it.
+      const s = Math.max(b.width / w, b.height / h);
+      const ix = Math.max(0, (w - b.width / s) / 2), iy = Math.max(0, (h - b.height / s) / 2);
+      const r1 = (parseFloat(getComputedStyle(to).borderTopLeftRadius) || 0) / s;
+      end = 'translate(' + dx + 'px,' + dy + 'px) scale(' + s + ')';
+      copy.animate({ clipPath: ['inset(0px 0px round ' + (radius / k) + 'px)', 'inset(' + iy + 'px ' + ix + 'px round ' + r1 + 'px)'] },
+        { duration: FLIGHT, easing: FLIGHT_EASE, fill: 'forwards' });
       to.animate({ opacity: [0, 0, 1], offset: [0, .5, 1] }, { duration: FLIGHT });
     }
     // A tab that stops drawing mid-flight never finishes its animations, so the
     // copy also has a deadline: it can never be left lying over the page.
     const land = () => { copy.remove(); flying = false; };
     copy.animate({ transform: [start, end] }, { duration: FLIGHT, easing: FLIGHT_EASE, fill: 'forwards' });
+    if (copyPic && zoom > 1.001) copyPic.animate({ transform: ['scale(' + zoom + ')', 'none'] }, { duration: FLIGHT, easing: FLIGHT_EASE, fill: 'forwards' });
     copy.animate({ opacity: [1, 1, 0], offset: [0, .55, 1] }, { duration: FLIGHT, fill: 'forwards' })
       .finished.catch(() => {}).then(land);
     setTimeout(land, FLIGHT + 300);
@@ -612,15 +638,19 @@ function ProjectCard({ p, size, delay, flag, eager }){
     <Link to={projectPath(p.id)} grow className={'pcard' + (small ? ' sm' : '')} aria-label={p.title}>
       <div className="pcard-media rv rv-media" style={{ '--d': (delay || 0) + 's' }}>
         <CoverArt cover={p.cover} title={p.title} eager={eager} sizes={small ? CARD_SIZES.sm : CARD_SIZES.lg}/>
-        {flag ? <span className="flag">Featured</span> : null}
       </div>
       <div className="pcard-text rv rv-up" style={{ '--d': ((delay || 0) + .08) + 's' }}>
         <div className="pcard-row">
           <div>
-            <h3 className="pcard-title">{main}<Icon.ArrowUR/></h3>
+            <h3 className="pcard-title"><span className="pcard-rule" aria-hidden="true"/><span className="pcard-t">{main}</span></h3>
             {sub ? <p className="pcard-sub">{sub}</p> : null}
           </div>
-          {small ? <span className="pcard-date">{projDateLabel(p)}</span> : null}
+          {small || flag ? (
+            <span className="pcard-date">
+              {flag ? <span className="pcard-pick">Selected</span> : null}
+              {small ? projDateLabel(p) : null}
+            </span>
+          ) : null}
         </div>
       </div>
     </Link>
