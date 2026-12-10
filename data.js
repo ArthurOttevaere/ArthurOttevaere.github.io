@@ -120,7 +120,7 @@ window.PORTFOLIO_DATA = {
   /* ── Personal info ──────────────────────────────────────────── */
   profile: {
     name:           "Arthur Ottevaere",
-    location:       "Tournai, BE",
+    location:       "Rotterdam, NL",
     birth:          "2004-06-24",   // ISO date of birth — age is computed live from this
 
     /* Home page — the small labels around your name.
