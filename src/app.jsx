@@ -288,70 +288,58 @@ const FOOT_FOREST = Array.from({ length: 22 }, (_, i) =>
   `<span class="fir-tree"><span class="fir-twig">${firSVG(i * 47 + 5, i % 3 === 0)}</span></span></span>`
 ).join('');
 
-/* The tiles are drawn by hand: each outline is a rounded square traced with
-   a slightly unsteady pen (a seeded wobble, the stroke overshoots where it
-   closes), and the logos are pen strokes rather than filled marks. */
-function handRing(seed){
-  let t = seed * 9301 + 49297;
+/* The tiles are stickers: a white die-cut edge, the orange face and a solid
+   white glyph, each slightly tilted, overlapping like a row stuck on by hand.
+   Both outlines are rounded squares traced by an unsteady hand: points along
+   the outline drift a little (a seeded random walk, eased back so the shape
+   closes) and a smooth curve goes through them. 200-unit box. */
+function wobSquare(seed, m, r, amp){
+  let t = seed * 7919 + 13;
   const rnd = () => { t = (t * 9301 + 49297) % 233280; return t / 233280 - .5; };
-  const S = 140, m = 9, r = 34, pts = [];
-  const per = (u) => {               // point on a rounded square, u in [0,1)
-    const side = S - 2 * m - 2 * r, arc = Math.PI * r / 2, L = 4 * (side + arc);
+  const S = 200, side = S - 2 * m - 2 * r, arc = Math.PI * r / 2, L = 4 * (side + arc);
+  const at = u => {
     let d = ((u % 1) + 1) % 1 * L;
-    const corners = [[S - m - r, m + r, -Math.PI / 2], [S - m - r, S - m - r, 0], [m + r, S - m - r, Math.PI / 2], [m + r, m + r, Math.PI]];
-    const starts = [[m + r, m], [S - m, m + r], [S - m - r, S - m], [m, S - m - r]];
-    const dirs = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+    const st = [[m + r, m], [S - m, m + r], [S - m - r, S - m], [m, S - m - r]], dir = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+    const cn = [[S - m - r, m + r, -Math.PI / 2], [S - m - r, S - m - r, 0], [m + r, S - m - r, Math.PI / 2], [m + r, m + r, Math.PI]];
     for (let k = 0; k < 4; k++){
-      if (d <= side) return [starts[k][0] + dirs[k][0] * d, starts[k][1] + dirs[k][1] * d];
+      if (d <= side) return [st[k][0] + dir[k][0] * d, st[k][1] + dir[k][1] * d, dir[k][1], -dir[k][0]];
       d -= side;
-      if (d <= arc){ const [cx, cy, a0] = corners[k], a = a0 + d / r; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; }
+      if (d <= arc){ const a = cn[k][2] + d / r; return [cn[k][0] + r * Math.cos(a), cn[k][1] + r * Math.sin(a), Math.cos(a), Math.sin(a)]; }
       d -= arc;
     }
-    return starts[0];
+    return [st[0][0], st[0][1], 0, -1];
   };
-  const N = 28, u0 = .03 + rnd() * .04;
+  const N = 32, raw = [];
   let w = 0;
-  for (let i = 0; i <= N + 2; i++){
-    w = w * .55 + rnd() * 2.6;              // a drift, not noise: the hand wanders
-    const [x, y] = per(u0 + i / N);
-    const k = i > N ? 1 + (i - N) * .9 : 0;  // the overshoot leaves the line a touch outside
-    pts.push([x + w * .6 + k, y + w * .6 - k * .4]);
+  for (let i = 0; i < N; i++){ w = w * .6 + rnd() * amp; raw.push(w); }
+  const drift = raw[N - 1] - raw[0];
+  const pts = raw.map((v, i) => { const [x, y, nx, ny] = at(i / N); const o = v - drift * i / N; return [x + nx * o, y + ny * o]; });
+  const f = n => n.toFixed(1);
+  let d = `M${f(pts[0][0])} ${f(pts[0][1])}`;
+  for (let i = 0; i < N; i++){
+    const p0 = pts[(i - 1 + N) % N], p1 = pts[i], p2 = pts[(i + 1) % N], p3 = pts[(i + 2) % N];
+    d += `C${f(p1[0] + (p2[0] - p0[0]) / 6)} ${f(p1[1] + (p2[1] - p0[1]) / 6)} ${f(p2[0] - (p3[0] - p1[0]) / 6)} ${f(p2[1] - (p3[1] - p1[1]) / 6)} ${f(p2[0])} ${f(p2[1])}`;
   }
-  let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
-  for (let i = 0; i < pts.length - 1; i++){
-    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
-    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
-    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
-    d += `C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
-  }
-  return d;
+  return d + 'Z';
 }
-const FOOT_RINGS = [handRing(3), handRing(11), handRing(23)];
-const HAND = { viewBox: '0 0 48 48', fill: 'none', stroke: 'currentColor', strokeWidth: 2.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, className: 'foot-glyph' };
-const FOOT_GLYPHS = {
-  mail: (
-    <svg {...HAND}>
-      <path d="M8.6 14.4c10.1-.9 21-.7 31 .2.7 6.6.6 13.5-.1 20.2-10.4.8-20.9.6-31.1-.3-.7-6.6-.5-13.5.2-20.1z"/>
-      <path d="M9.4 15.6c4.7 4.3 9.5 8 14.8 11.1 5.2-3.1 10.2-6.9 14.9-11.3"/>
-    </svg>
-  ),
-  linkedin: (
-    <svg {...HAND}>
-      <path d="M13.6 12.2c.6-.5 1.5-.3 1.7.4.2.8-.5 1.4-1.2 1.2-.7-.2-.9-1-.5-1.6"/>
-      <path d="M14.4 19.6c-.2 5.6 0 11.3.4 16.9"/>
-      <path d="M22.7 36.3c.2-5.8.1-11.3-.3-16.7"/>
-      <path d="M22.9 25.4c1.6-3.9 4.5-6 7.9-5.8 3.9.3 5.6 3 5.6 7.4 0 3.2-.1 6.3.3 9.4"/>
-    </svg>
-  ),
-  github: (
-    <svg {...HAND}>
-      <path d="M16.6 33.1c-4.8-1.9-7.4-6.1-7.2-11.2.1-2.7 1-5 2.6-6.8-.4-1.8-.3-3.9.4-5.8 2.3.1 4.4 1 6.4 2.5 3.4-1 7.2-1 10.6-.1 2-1.5 4.1-2.4 6.5-2.5.8 1.9.8 4 .4 5.9 1.6 1.8 2.5 4.1 2.6 6.7.2 5.2-2.5 9.4-7.4 11.3"/>
-      <path d="M20.1 32.6c-.7 1.6-.9 3.9-.8 7"/>
-      <path d="M28.2 32.5c.8 1.7 1 4 .9 7.1"/>
-      <path d="M19.4 36.3c-3.3.8-5.6-.3-7-3.1-.6-1.2-1.4-1.9-2.6-2.1"/>
-    </svg>
-  ),
+const STICKER_GLYPHS = {
+  mail: `<path d="M48 66C78 62.5 124 62.5 153 66.5C155.5 90 155 115 152.5 137C122 140.5 79 140 49 136.5C46 113 46 89 48 66Z"/>
+    <path class="ln" stroke-width="8" d="M55 74C73 90 88 101 100.5 107.5C113 101 128 90 146 74"/>`,
+  linkedin: `<path d="M57.5 63.5C57 56 62.5 51 69.5 51.2C77 51.5 81.5 57 81 64C80.5 71 75 75.5 68.5 75.2C62 74.8 58 70 57.5 63.5Z"/>
+    <path d="M58.5 86.5C65.5 84.5 73.5 84.8 80.5 86.5L81.5 147.5C74 149.5 66 149.3 58.5 147.5Z"/>
+    <path d="M96 147.5L95 86.5C101.5 84.8 108.5 84.8 114.5 86.5L114.8 95C120.5 87.5 129 83.5 139.5 84.5C155 86 161.5 97.5 161.5 113L162 147.5C155 149.5 147.5 149.3 140.5 147.5L140.5 117C140.5 106.5 136.5 101.5 129 101.5C120.5 101.5 115.5 108 115.5 117.5L116 147.5C109 149.5 102.5 149.3 96 147.5Z"/>`,
+  github: `<path d="M63.5 101C59.5 88 62 75.5 69.5 66.5L66 41C76.5 43 86 48.5 93 56C98.5 54.3 105.5 54.3 111 56C118 48.5 127.5 43 138 41L134.5 66.5C142 75.5 144.5 88 140.5 101C135 119 119.5 128.5 102 128.5C84.5 128.5 69 119 63.5 101Z"/>
+    <path d="M81 122C79 138 80 154 84 168.5C96 170.5 108.5 170.5 121.5 168.5C125.5 154 126.5 138 124 122Z"/>
+    <path class="tl" stroke-width="10" d="M83.5 152C68.5 152.5 58 144.5 51.5 129.5"/>`,
+  cv: `<path d="M62 44C80 42.5 104 42.5 121 44L143 66.5C144.5 95 144.5 128 143 157C116 159 89 159 62 157C60 120 60 81 62 44Z"/>
+    <path class="hole" d="M120 44.5L120.5 67.5L142.5 67Z"/>
+    <path class="ln" stroke-width="7" d="M77 104H127M77 121H127M77 138H108"/>
+    <path class="ln" stroke-width="7" d="M93 78.5C88 74.5 79.5 76 78.5 84C77.5 92.5 85.5 96 92.5 92M98.5 75.5L104.5 94.5L110.5 75.5"/>`,
+  check: `<path class="ln tk" stroke-width="16" d="M58 104L88 133L144 72"/>`,
 };
+const STICKER_TILT = [9, -8, 7, -10];
+const STICKER_CUT  = STICKER_TILT.map((_, i) => wobSquare(11 + i * 17, 2, 48, 2.2));
+const STICKER_FACE = STICKER_TILT.map((_, i) => wobSquare(5 + i * 29, 15, 38, 1.4));
 
 function Footer(){
   const P = PROFILE();
@@ -382,11 +370,13 @@ function Footer(){
   }, [hasMail, P.email]);
   useEffect(() => () => clearTimeout(timer.current), []);
 
+  const cv = useCvLinks();
   const socials = [
-    { id: 'mail',     icon: 'Mail',     label: 'Email',    href: hasMail ? 'mailto:' + P.email : '#', ext: false },
-    { id: 'linkedin', icon: 'Linkedin', label: 'LinkedIn', href: P.linkedin && P.linkedin !== '#' ? P.linkedin : '#', ext: true },
-    { id: 'github',   icon: 'Github',   label: 'GitHub',   href: P.github && P.github !== '#' ? P.github : '#', ext: true },
-  ];
+    { id: 'mail',     label: 'Email',    href: hasMail ? 'mailto:' + P.email : '#', ext: false },
+    { id: 'linkedin', label: 'LinkedIn', href: P.linkedin && P.linkedin !== '#' ? P.linkedin : '#', ext: true },
+    { id: 'github',   label: 'GitHub',   href: P.github && P.github !== '#' ? P.github : '#', ext: true },
+    { id: 'cv',       label: 'My CV',    href: cv.length ? cv[0].href : '#', ext: true },
+  ].filter(s => s.href !== '#');
 
   return (
     <footer className="foot">
@@ -405,22 +395,37 @@ function Footer(){
           </div>
         </div>
 
-        <div className="foot-socials">
+        <svg width="0" height="0" className="stk-defs" aria-hidden="true">
+          <filter id="stk-grain" x="0" y="0" width="100%" height="100%">
+            <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4" result="n"/>
+            <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.4 1.25" result="s"/>
+            <feComposite in="s" in2="SourceGraphic" operator="in" result="g"/>
+            <feComponentTransfer in="g" result="k"><feFuncA type="linear" slope=".16"/></feComponentTransfer>
+            <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="k"/></feMerge>
+          </filter>
+        </svg>
+        <div className="stks" style={{ '--n': socials.length }}>
           {socials.map((s, i) => {
-            const disabled = s.href === '#';
-            const isMail = s.id === 'mail' && !disabled;
+            const isMail = s.id === 'mail';
+            const done = isMail && copied;
             return (
               <a key={s.id}
-                 className={'foot-tile' + (isMail && copied ? ' copied' : '')}
+                 className={'stk' + (done ? ' copied' : '')}
                  href={s.href}
-                 style={{ '--i': i }}
+                 style={{ '--r': STICKER_TILT[i % 4] + 'deg' }}
                  aria-label={isMail ? 'Copy email address' : s.label}
-                 target={s.ext && !disabled ? '_blank' : undefined}
+                 target={s.ext ? '_blank' : undefined}
                  rel="noopener noreferrer"
-                 onClick={e => { if (disabled){ e.preventDefault(); return; } if (isMail) copyMail(e); }}>
-                <svg className="foot-ring" viewBox="0 0 140 140" aria-hidden="true"><path d={FOOT_RINGS[i]}/></svg>
-                {isMail && copied ? <Icon.Check className="draw"/> : FOOT_GLYPHS[s.id]}
-                {isMail && copied ? <span className="foot-tile-toast">Copied ✓</span> : null}
+                 onClick={e => { if (isMail) copyMail(e); }}>
+                <span className="stk-in">
+                  <span className="stk-sh" aria-hidden="true"/>
+                  <svg viewBox="0 0 200 200" aria-hidden="true">
+                    <path className="stk-cut" d={STICKER_CUT[i % 4]}/>
+                    <path className="stk-face" d={STICKER_FACE[i % 4]} filter="url(#stk-grain)"/>
+                    <g className="stk-gl" dangerouslySetInnerHTML={{ __html: STICKER_GLYPHS[done ? 'check' : s.id] }}/>
+                  </svg>
+                </span>
+                <span className="stk-tip" aria-hidden="true">{done ? 'Copied' : isMail ? 'Copy my email' : s.label}</span>
               </a>
             );
           })}

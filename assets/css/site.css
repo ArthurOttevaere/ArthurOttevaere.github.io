@@ -2213,43 +2213,46 @@ html[data-theme="dark"] .dk.in-mac .dk-dock{background:linear-gradient(180deg,rg
 .foot-col-right{align-items:flex-end;text-align:right}
 .foot-eyebrow{font-family:var(--f-display);font-size:12px;letter-spacing:-.005em;color:color-mix(in oklab,var(--on-accent) 62%,transparent);font-weight:500}
 .foot-meta-val{font-size:13px;letter-spacing:-.01em}
-/* three tiles, drawn by hand: a white pen outline (FOOT_RINGS, app.jsx) and
-   pen-stroke logos on the site orange. Hovered, the ink floods white. */
-.foot-socials{display:flex;gap:clamp(14px,2vw,26px);position:relative;z-index:2;margin:8px 0 6px}
-.foot-tile{
-  width:140px;height:140px;display:grid;place-items:center;position:relative;z-index:1;isolation:isolate;
-  color:#fff;cursor:pointer;
-  transform:rotate(calc((var(--i) - 1) * 3deg));
-  transition:transform .45s cubic-bezier(.3,1.4,.5,1),color .3s ease;
-}
-.foot-tile::before{content:"";position:absolute;z-index:-1;inset:12px;border-radius:32px;background:#fff;
-  transform:scale(.6);opacity:0;transition:transform .45s cubic-bezier(.3,1.3,.5,1),opacity .25s ease}
-.foot-ring{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;overflow:visible;color:#fff}
-.foot-glyph,.foot-tile > svg.draw{width:54px;height:54px;transition:transform .45s cubic-bezier(.3,1.4,.5,1)}
+/* The tiles are stickers (app.jsx): white die-cut edge, orange face, solid
+   white glyph, each at its own tilt, overlapping. Point at one and it lifts
+   and squares up while its neighbours lean away to give it room.
+   For smoothness: the link itself never moves, so the hover target stays
+   put while the sticker inside travels (no flicker at the edges); all the
+   motion is one transform on .stk-in, and the deeper shadow is a separate
+   layer that only fades, so nothing repaints while it plays. */
+.stk-defs{position:absolute}
+.stks{--s:clamp(78px,20vw,184px);position:relative;z-index:2;display:flex;justify-content:center;margin:10px 0 14px;padding-top:12px}
+.stk{position:relative;flex:none;width:var(--s);height:var(--s);display:block;color:inherit;-webkit-tap-highlight-color:transparent}
+.stk + .stk{margin-left:calc(var(--s) * -.09)}
+.stk-in{position:absolute;inset:0;--ty:0px;--tx:0px;--sc:1;--rr:var(--r);
+  transform:translate3d(var(--tx),var(--ty),0) rotate(var(--rr)) scale(var(--sc));will-change:transform;
+  transition:transform .6s cubic-bezier(.32,1.28,.5,1)}
+.stk-in svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 2px rgba(90,25,0,.18)) drop-shadow(0 8px 10px rgba(90,25,0,.14))}
+.stk-sh{position:absolute;inset:14%;border-radius:24%;box-shadow:0 26px 34px -8px rgba(90,25,0,.42);opacity:0;transition:opacity .45s ease}
+.stk-cut{fill:#fff}
+.stk-face{fill:var(--accent)}
+.stk-gl{fill:#FFF8F0}
+.stk-gl .hole{fill:var(--accent)}
+.stk-gl .ln{fill:none;stroke:var(--accent);stroke-linecap:round;stroke-linejoin:round}
+.stk-gl .tl{fill:none;stroke:#FFF8F0;stroke-linecap:round}
+.stk-gl .tk{stroke:#FFF8F0}
+.stk-tip{position:absolute;z-index:30;left:50%;bottom:calc(100% + 6px);transform:translate3d(-50%,6px,0);opacity:0;pointer-events:none;white-space:nowrap;
+  font-size:12.5px;font-weight:650;padding:6px 11px;border-radius:999px;background:var(--ink);color:var(--paper);
+  transition:opacity .2s ease,transform .35s var(--ease-expo)}
 @media (hover:hover) and (pointer:fine){
-  .foot-tile:hover{z-index:5;color:var(--accent);transform:translateY(-8px) rotate(calc((var(--i) - 1) * -2deg))}
-  .foot-tile:hover::before{transform:none;opacity:1}
-  .foot-tile:hover .foot-glyph{transform:rotate(-6deg) scale(1.05)}
+  .stk:hover{z-index:9}
+  .stk:hover .stk-in{--ty:-12px;--rr:0deg;--sc:1.06}
+  .stk:hover .stk-sh{opacity:1}
+  .stk:hover ~ .stk .stk-in{--tx:14px}
+  .stk:has(~ .stk:hover) .stk-in{--tx:-14px}
+  .stk:hover .stk-tip{opacity:1;transform:translate3d(-50%,0,0)}
 }
-.foot-tile:active{transform:rotate(calc((var(--i) - 1) * 3deg)) scale(var(--press))}
-.foot-tile.copied{color:var(--accent)}
-.foot-tile.copied::before{transform:none;opacity:1}
-.foot-tile-toast{
-  position:absolute;left:50%;top:-6px;transform:translate(-50%,0);
-  padding:5px 11px;border-radius:999px;font-size:12px;font-weight:600;
-  background:var(--on-accent);color:var(--accent);white-space:nowrap;pointer-events:none;
-  opacity:0;z-index:6;animation:foot-toast 1500ms ease both;
-}
-@keyframes foot-toast{
-  0%{opacity:0;transform:translate(-50%,6px) scale(.9)}
-  15%{opacity:1;transform:translate(-50%,-14px) scale(1)}
-  80%{opacity:1;transform:translate(-50%,-16px) scale(1)}
-  100%{opacity:0;transform:translate(-50%,-22px) scale(.96)}
-}
+.stk:focus-visible{outline:none;z-index:9}
+.stk:focus-visible .stk-in{--ty:-12px;--rr:0deg;--sc:1.06}
+.stk:focus-visible .stk-tip,.stk.copied .stk-tip{opacity:1;transform:translate3d(-50%,0,0)}
+.stk:active .stk-in{--sc:.98;transition-duration:.2s}
 @media (prefers-reduced-motion:reduce){
-  .foot-tile-toast{animation:none;opacity:1;transform:translate(-50%,-16px)}
-  .foot-tile,.foot-tile::before,.foot-glyph{transition:color .22s ease,opacity .22s ease}
-  .foot-tile:hover,.foot-tile:hover:active{transform:rotate(calc((var(--i) - 1) * 3deg))}
+  .stk-in,.stk-tip{transition:opacity .2s ease}
 }
 .foot-base{width:100%;margin-top:2px;padding-top:18px;display:flex;align-items:center;justify-content:space-between;gap:16px;border-top:1px solid color-mix(in oklab,var(--on-accent) 18%,transparent)}
 .foot-brand{display:inline-flex;align-items:center;gap:9px;font-size:12.5px;font-weight:500;letter-spacing:-.01em}
@@ -2263,10 +2266,7 @@ html[data-theme="dark"] .dk.in-mac .dk-dock{background:linear-gradient(180deg,rg
   .foot-forest-row{transform:translateX(-50%) scale(.56)}
   .fir:nth-child(n+17){display:none}
   .foot-mid{display:none}
-  .foot-socials{gap:10px}
-  .foot-tile{width:96px;height:96px}
-  .foot-tile::before{inset:8px;border-radius:22px}
-  .foot-glyph,.foot-tile > svg.draw{width:38px;height:38px}
+
 }
 
 /* ─── 18 · Night sky (dark theme, home only) ───────────────────── */
@@ -2365,7 +2365,6 @@ html[data-theme="light"] .sky{display:none}
   transition-duration:var(--press-t);transition-delay:0s;
 }
 .menu.open .menu-link:active{opacity:var(--press-fade);transition:opacity var(--press-t) ease}
-.foot-tile:active{transition-duration:var(--press-t)}
 @media (prefers-reduced-motion:reduce){
   :root{--press:1;--press-sm:1;--press-lg:1;--press-o:.7}
 }
