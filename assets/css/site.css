@@ -785,16 +785,17 @@ html[data-theme="light"] .hf-floor{background:rgba(120,40,0,.22)}
 .intro-static{background:var(--accent);color:var(--on-accent);padding:clamp(80px,12vw,160px) 0}
 
 /* ─── 10 · Project cards (the Majd grid) ───────────────────────── */
-.pcard{display:grid;gap:16px;align-content:start;transition:transform .18s var(--ease),opacity .18s ease;
-  --in:cubic-bezier(.19,1,.22,1);--out:cubic-bezier(.4,0,.2,1);--sh:24px}
-/* Hover, in three parts that move as one gesture:
-   - the frame closes in by a few pixels around a picture that keeps its size
-     (the frame scales down, the picture back up by the same amount);
-   - in the margin that leaves, the picture drifts gently against the pointer;
-   - the title and its line slide right behind a short orange rule.
-   The link itself never moves, so the hover can't flicker at its edges, and
-   every move is a transform the compositor runs on its own. Going in is slow
-   and settles softly; coming out is quicker, so the card never lags behind. */
+/* the way back to full colour waits a beat, so crossing the gap between two
+   cards doesn't flash the whole grid */
+.pcard{display:grid;gap:16px;align-content:start;transition:transform .18s var(--ease),opacity .5s var(--out) .12s;
+  --in:cubic-bezier(.19,1,.22,1);--out:cubic-bezier(.4,0,.2,1)}
+/* Hover: the text stays put, in line with the date. The picture does the
+   moving: its frame closes in by a few pixels around it and, in the margin
+   that leaves, it drifts gently against the pointer. The title turns orange,
+   and the other cards of the grid step back, so the one under the pointer
+   is the only one in full colour. The link itself never moves, so the hover
+   can't flicker at its edges; the motion is transforms and opacity, which the
+   compositor runs on its own. */
 .pcard-media{
   position:relative;border-radius:18px;overflow:hidden;--r:18px;
   aspect-ratio:16/11;background:var(--rule);
@@ -810,21 +811,15 @@ html[data-theme="light"] .hf-floor{background:rgba(120,40,0,.22)}
   transition:transform 1.5s var(--ease-expo) var(--d,0s),translate .55s var(--out),scale .55s var(--out)}
 .pcard-row{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
 .pcard-title{
-  position:relative;display:block;
   font-size:clamp(23px,2.3vw,33px);font-weight:550;letter-spacing:-.025em;line-height:1.06;
+  transition:color .35s var(--out);
 }
-.pcard-t{display:inline-block;transition:transform .45s var(--out)}
-.pcard-rule{position:absolute;left:0;top:.55em;width:calc(var(--sh) - 8px);height:.09em;margin-top:-.045em;border-radius:.05em;
-  background:var(--accent);transform:scaleX(0);transform-origin:left center;
-  transition:transform .3s var(--out)}
-.pcard-sub{margin-top:7px;font-size:16px;line-height:1.35;color:var(--muted);
-  transition:transform .45s var(--out),color .3s ease}
+.pcard-sub{margin-top:7px;font-size:16px;line-height:1.35;color:var(--muted)}
 @media (hover:hover) and (pointer:fine){
   .pcard:hover .pcard-media{--k:.965;--drift:1.3%;transition:transform .9s var(--in)}
   .js .pcard:hover .pcard-media :is(img,svg){transition:transform 1.5s var(--ease-expo) var(--d,0s),translate 1.1s var(--in),scale 1.1s var(--in)}
-  .pcard:hover .pcard-t{transform:translate3d(var(--sh),0,0);transition:transform .75s var(--in)}
-  .pcard:hover .pcard-rule{transform:scaleX(1);transition:transform .7s var(--in) .05s}
-  .pcard:hover .pcard-sub{color:var(--ink-2);transform:translate3d(var(--sh),0,0);transition:transform .8s var(--in) .04s,color .4s ease}
+  .pcard:hover .pcard-title{color:var(--accent);transition:color .25s ease}
+  :has(> .pcard:hover) > .pcard:not(:hover){opacity:.45;transition:transform .18s var(--ease),opacity .6s var(--in)}
 }
 .pcard-date{
   display:flex;flex-direction:column;align-items:flex-end;gap:3px;
@@ -832,11 +827,10 @@ html[data-theme="light"] .hf-floor{background:rgba(120,40,0,.22)}
   color:var(--muted);white-space:nowrap;padding-top:6px;font-weight:500}
 .pcard-pick{color:var(--accent)}
 .pcard.sm .pcard-media{border-radius:14px;--r:14px;aspect-ratio:4/3}
-.pcard.sm{--sh:18px}
 .pcard.sm .pcard-title{font-size:20px}
 .pcard.sm .pcard-sub{font-size:14.5px;margin-top:5px}
 @media (prefers-reduced-motion:reduce){
-  .pcard-media,.pcard-media img,.pcard-media svg,.pcard-t,.pcard-rule,.pcard-sub{transition:none!important}
+  .pcard-media,.pcard-media img,.pcard-media svg{transition:none!important}
   .pcard .pcard-media :is(img,svg){translate:none}
   .pcard:hover .pcard-media{--drift:0%}
 }

@@ -663,7 +663,7 @@ function ProjectCard({ p, size, delay, flag, eager }){
       <div className="pcard-text rv rv-up" style={{ '--d': ((delay || 0) + .08) + 's' }}>
         <div className="pcard-row">
           <div>
-            <h3 className="pcard-title"><span className="pcard-rule" aria-hidden="true"/><span className="pcard-t">{main}</span></h3>
+            <h3 className="pcard-title">{main}</h3>
             {sub ? <p className="pcard-sub">{sub}</p> : null}
           </div>
           {small || flag ? (
