@@ -257,12 +257,13 @@ const CB_ICONS = {
       <path className="fc" d="M3 4.6 9 9.2l6-4.6"/>
     </svg>
   ),
-  // an open envelope: hover seals it, only the press sends it off (.cb-fly)
+  // a paper plane: hover lifts its nose, only the press sends it off (.cb-fly)
   send: () => (
     <svg className="cbi cbi-send" viewBox="0 0 18 18" {...CB_STROKE}>
-      <g className="env"><path className="fo" d="M3 4 9 .2 15 4"/>
-        <rect className="cb-face" x="2.5" y="4" width="13" height="10" rx="1.8"/>
-        <path className="fc" d="M3 4.6 9 9.2l6-4.6"/></g>
+      <g className="env">
+        <path className="cb-face" d="M16 2 2 7.9l5.4 2.3L9.8 16z"/>
+        <path d="M16 2 7.4 10.2"/>
+      </g>
     </svg>
   ),
   // a neutral bust: the head lifts, the shoulders square up

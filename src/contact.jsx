@@ -309,7 +309,7 @@ function sendLetter({ wrap, form, send, dot, data, sent }){
   return { done, stop(){ alive = false; cleanup(); } };
 }
 
-// the open envelope of the chip buttons (icons.jsx): hover seals it, Send sends it
+// the paper plane of the chip buttons (icons.jsx): hover lifts it, Send sends it
 const SendIco = () => window.CB_ICONS.send();
 
 function ContactBlock({ page }){

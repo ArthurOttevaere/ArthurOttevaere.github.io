@@ -280,14 +280,10 @@ html.lenis,html.lenis body{height:auto}
 .cbi-folder .sh{transform:translateY(3px);transition:transform .5s cubic-bezier(.22,1,.36,1)}
 .cbi-mail .fc{transform-origin:9px 4px;transition:transform .2s cubic-bezier(0,0,.4,1) .16s}
 .cbi-mail .fo{transform-origin:9px 4px;transform:scaleY(0);transition:transform .16s cubic-bezier(.4,0,1,1)}
-.cbi-send .fo{transform-origin:9px 4px;transition:transform .2s cubic-bezier(0,0,.4,1) .16s}
-.cbi-send .fc{transform-origin:9px 4px;transform:scaleY(0);transition:transform .16s cubic-bezier(.4,0,1,1)}
-.cbi-send .env{transform-origin:9px 9px}
+.cbi-send .env{transform-origin:9px 9px;transition:transform .45s cubic-bezier(.22,1,.36,1)}
 @keyframes cb-fly{0%{transform:none;opacity:1}45%{transform:translate(17px,-11px) rotate(-16deg) scale(.85);opacity:0}
   46%{transform:translateX(-10px);opacity:0}100%{transform:none;opacity:1}}
 .cb-fly .cbi-send .env{animation:cb-fly 1s cubic-bezier(.45,0,.3,1)}
-.cb-fly .cbi-send .fo{transform:scaleY(0)}
-.cb-fly .cbi-send .fc{transform:scaleY(1)}
 .cbi-me .hd{transform-origin:9px 9.3px;transition:transform .45s cubic-bezier(.22,1,.36,1)}
 .cbi-me .sd{transform-origin:9px 15px;transition:transform .45s cubic-bezier(.22,1,.36,1)}
 .cbi-home .rf{transition:transform .45s cubic-bezier(.22,1,.36,1)}
@@ -295,11 +291,12 @@ html.lenis,html.lenis body{height:auto}
 @media (hover:hover) and (pointer:fine){
   .cb:not(:disabled,[aria-disabled="true"]):hover .cbi-folder .fr{transform:scaleY(.66);transition:transform .5s cubic-bezier(.3,1.35,.5,1)}
   .cb:not(:disabled,[aria-disabled="true"]):hover .cbi-folder .sh{transform:translateY(-2.6px);transition-delay:.06s}
-  .cb:not(:disabled,[aria-disabled="true"]):hover .cbi-mail .fc,.cb:not(:disabled,[aria-disabled="true"]):hover .cbi-send .fo{transform:scaleY(0);transition:transform .16s cubic-bezier(.4,0,1,1)}
-  .cb:not(:disabled,[aria-disabled="true"]):hover .cbi-mail .fo,.cb:not(:disabled,[aria-disabled="true"]):hover .cbi-send .fc{transform:scaleY(1);transition:transform .42s cubic-bezier(.3,1.6,.5,1) .16s}
+  .cb:not(:disabled,[aria-disabled="true"]):hover .cbi-mail .fc{transform:scaleY(0);transition:transform .16s cubic-bezier(.4,0,1,1)}
+  .cb:not(:disabled,[aria-disabled="true"]):hover .cbi-mail .fo{transform:scaleY(1);transition:transform .42s cubic-bezier(.3,1.6,.5,1) .16s}
   .cb:not(:disabled,[aria-disabled="true"]):hover .cbi-me .hd{transform:translateY(-1.6px) scale(1.08);transition:transform .55s cubic-bezier(.3,1.6,.5,1)}
   .cb:not(:disabled,[aria-disabled="true"]):hover .cbi-me .sd{transform:scale(1.1,1.05);transition:transform .55s cubic-bezier(.3,1.6,.5,1) .04s}
   .cb:not(:disabled,[aria-disabled="true"]):hover .cbi-home .rf{transform:translateY(-1.8px);transition:transform .5s cubic-bezier(.3,1.6,.5,1)}
+  .cb:not(:disabled,[aria-disabled="true"]):hover .cbi-send .env{transform:translate(1.4px,-1.4px) rotate(-8deg);transition:transform .5s cubic-bezier(.3,1.6,.5,1)}
   .cb:not(:disabled,[aria-disabled="true"]):hover .cbi-out .ar{transform:translate(1.6px,-1.6px)}
   .cb:not(:disabled,[aria-disabled="true"]):hover .cbi-doc{transform:rotate(-8deg) translateY(-1px)}
   .cb:not(:disabled,[aria-disabled="true"]):hover .cbi-gh{transform:rotate(-12deg) scale(1.06)}
@@ -943,8 +940,8 @@ html[data-theme="light"] .hf-floor{background:rgba(120,40,0,.22)}
 /* Safari on iPhone zooms the whole page into any field under 16px */
 @media (pointer:coarse){ .c-in,.c-msg{font-size:16px} }
 @media (max-width:420px){ .f-row{align-items:flex-start;flex-direction:column;gap:10px} }
-/* Send is a chip like every other button: an open envelope in the round
-   end. Hover seals it; pressing Send makes it fly (.cb-fly). Quiet until
+/* Send is a chip like every other button: a paper plane in the round
+   end. Hover lifts its nose; pressing Send makes it fly (.cb-fly). Quiet until
    there is something to send, then orange. Not ready yet is aria-disabled,
    not disabled: the button still answers a press, and what it answers with
    is the reason (.form-note.is-hint). */
