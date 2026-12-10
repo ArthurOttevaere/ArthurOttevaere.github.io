@@ -532,8 +532,7 @@ function HeroFolder({ ready }){
 }
 
 /* ── The night sky (dark theme only) ───────────────────────────────────────
-   The top half of the site's arc — sky here, the fir forest in the footer as
-   ground. Nothing animates on its own: only your scroll (parallax) and your
+   Nothing animates on its own: only your scroll (parallax) and your
    cursor (the links between stars) move it, and the whole thing stops the
    moment you do. One viewport-sized fixed canvas, not a page-tall one, so an
    endless sky costs a fixed amount of memory. */

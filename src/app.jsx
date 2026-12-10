@@ -297,28 +297,8 @@ function ToTop(){
   );
 }
 
-/* ── Footer — kept as it was: the forest, the note, the three big tiles ── */
-function firSVG(seed, spruce){
-  const rnd = (s => () => (s = (s * 9301 + 49297) % 233280) / 233280)(seed);
-  const h = (spruce ? 66 : 52) + Math.round(rnd() * 34);
-  const w = Math.round(h * (spruce ? .5 : .62)), cx = w / 2;
-  const trunk = Math.max(6, Math.round(h * .1)), body = h - trunk;
-  const tiers = spruce ? 5 : 4, rise = body * (spruce ? .2 : .24);
-  const tier = (apexY, botY, half) =>
-    `<path d="M${cx} ${apexY.toFixed(1)} L${(cx - half).toFixed(1)} ${botY.toFixed(1)} Q${cx} ${(botY + 3).toFixed(1)} ${(cx + half).toFixed(1)} ${botY.toFixed(1)} Z"/>`;
-  let paths = `<rect x="${(cx - trunk * .32).toFixed(1)}" y="${(h - trunk).toFixed(1)}" width="${(trunk * .64).toFixed(1)}" height="${trunk}"/>`;
-  for (let i = 0; i < tiers; i++){
-    const botY = (h - trunk) - i * rise;
-    const half = w * .5 * (1 - i * (.66 / (tiers - 1)));
-    paths += tier(i === tiers - 1 ? 2 : botY - body * .4, botY, half);
-  }
-  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="currentColor">${paths}</svg>`;
-}
-const FOOT_FOREST = Array.from({ length: 22 }, (_, i) =>
-  `<span class="fir ${i % 2 ? 'fir-front' : 'fir-back'}">` +
-  `<span class="fir-tree"><span class="fir-twig">${firSVG(i * 47 + 5, i % 3 === 0)}</span></span></span>`
-).join('');
-
+/* ── Footer — an orange band, edge to edge: the pages on the left, the
+   stickers in the middle, where I am on the right ─────────────────────── */
 /* The tiles are stickers: a white die-cut edge, the orange face and a solid
    white glyph, each slightly tilted, overlapping like a row stuck on by hand.
    Both outlines are rounded squares traced by an unsteady hand: points along
@@ -379,7 +359,11 @@ function Footer(){
     const id = setInterval(() => setNow(new Date()), 30000);
     return () => clearInterval(id);
   }, []);
-  const time = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Brussels' });
+  const TZ = 'Europe/Amsterdam';
+  const time = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: TZ });
+  // how Rotterdam's clock sits against the visitor's
+  const gap = Math.round((new Date(now.toLocaleString('en-US', { timeZone: TZ })) - new Date(now.toLocaleString('en-US'))) / 36e5);
+  const offset = gap === 0 ? 'same time as you' : gap > 0 ? gap + 'h ahead of you' : -gap + 'h behind you';
   const updated = new Date(document.lastModified).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
   const hasMail = P.email && P.email !== '#';
 
@@ -411,21 +395,7 @@ function Footer(){
 
   return (
     <footer className="foot">
-      <div className="foot-forest" aria-hidden="true"
-           dangerouslySetInnerHTML={{ __html: `<div class="foot-forest-row">${FOOT_FOREST}</div>` }}/>
-      <div className="foot-sheen" aria-hidden="true"/>
       <div className="shell foot-inner">
-        <div className="foot-meta">
-          <div className="foot-col">
-            <span className="foot-eyebrow">Last updated</span>
-            <span className="foot-meta-val">{updated}</span>
-          </div>
-          <div className="foot-col foot-col-right">
-            <span className="foot-eyebrow">Currently</span>
-            <span className="foot-meta-val">Tournai · {time}</span>
-          </div>
-        </div>
-
         <svg width="0" height="0" className="stk-defs" aria-hidden="true">
           <filter id="stk-grain" x="0" y="0" width="100%" height="100%">
             <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4" result="n"/>
@@ -435,36 +405,52 @@ function Footer(){
             <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="k"/></feMerge>
           </filter>
         </svg>
-        <div className="stks" style={{ '--n': socials.length }}>
-          {socials.map((s, i) => {
-            const isMail = s.id === 'mail';
-            const done = isMail && copied;
-            return (
-              <a key={s.id}
-                 className={'stk' + (done ? ' copied' : '')}
-                 href={s.href}
-                 style={{ '--r': STICKER_TILT[i % 4] + 'deg' }}
-                 aria-label={isMail ? 'Copy email address' : s.label}
-                 target={s.ext ? '_blank' : undefined}
-                 rel="noopener noreferrer"
-                 onClick={e => { if (isMail) copyMail(e); }}>
-                <span className="stk-in">
-                  <span className="stk-sh" aria-hidden="true"/>
-                  <svg viewBox="0 0 200 200" aria-hidden="true">
-                    <path className="stk-cut" d={STICKER_CUT[i % 4]}/>
-                    <path className="stk-face" d={STICKER_FACE[i % 4]} filter="url(#stk-grain)"/>
-                    <g className="stk-gl" dangerouslySetInnerHTML={{ __html: STICKER_GLYPHS[done ? 'check' : s.id] }}/>
-                  </svg>
-                </span>
-                <span className="stk-tip" aria-hidden="true">{done ? 'Copied' : isMail ? 'Copy my email' : s.label}</span>
-              </a>
-            );
-          })}
+        <div className="foot-idx">
+          <nav className="foot-list" aria-label="Pages">
+            <span className="foot-eyebrow">Pages</span>
+            {NAV.map(n => <Link key={n.route} to={n.to} className="foot-link">{n.label}</Link>)}
+          </nav>
+          <div className="stks" style={{ '--n': socials.length }}>
+            {socials.map((s, i) => {
+              const isMail = s.id === 'mail';
+              const done = isMail && copied;
+              return (
+                <a key={s.id}
+                   className={'stk' + (done ? ' copied' : '')}
+                   href={s.href}
+                   style={{ '--r': STICKER_TILT[i % 4] + 'deg' }}
+                   aria-label={isMail ? 'Copy email address' : s.label}
+                   target={s.ext ? '_blank' : undefined}
+                   rel="noopener noreferrer"
+                   onClick={e => { if (isMail) copyMail(e); }}>
+                  <span className="stk-in">
+                    <span className="stk-sh" aria-hidden="true"/>
+                    <svg viewBox="0 0 200 200" aria-hidden="true">
+                      <path className="stk-cut" d={STICKER_CUT[i % 4]}/>
+                      <path className="stk-face" d={STICKER_FACE[i % 4]} filter="url(#stk-grain)"/>
+                      <g className="stk-gl" dangerouslySetInnerHTML={{ __html: STICKER_GLYPHS[done ? 'check' : s.id] }}/>
+                    </svg>
+                  </span>
+                  <span className="stk-tip" aria-hidden="true">{done ? 'Copied' : isMail ? 'Copy my email' : s.label}</span>
+                </a>
+              );
+            })}
+          </div>
+
+          <div className="foot-list foot-list-r">
+            <span className="foot-eyebrow">Currently</span>
+            <span>Rotterdam, NL · {time}</span>
+            <span>{offset}</span>
+            <span>Updated {updated}</span>
+          </div>
         </div>
 
         <div className="foot-base">
           <span className="foot-brand"><Icon.Logo/> {P.name}</span>
-          <span className="foot-mid">© {new Date().getFullYear()} · {P.location || 'Tournai, BE'}</span>
+          <button type="button" className="foot-top" onClick={() => {
+            if (window.__lenis) window.__lenis.scrollTo(0, { duration: 1.1 });
+            else window.scrollTo({ top: 0, behavior: reduceMotion() ? 'instant' : 'smooth' });
+          }}>Back to top <Icon.ArrowDown/></button>
         </div>
       </div>
     </footer>
