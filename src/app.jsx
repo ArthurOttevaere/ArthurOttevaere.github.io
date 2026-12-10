@@ -487,6 +487,32 @@ let here = location.pathname;
 
 const coverOf = path => document.querySelector('a.pcard[href="' + path + '"] .pcard-media');
 
+// The share tags follow the route. Navigation never reloads the page, so the
+// <head> keeps the tags of the page first loaded, and Safari / iOS build a
+// link preview from the open page's own tags, not by fetching the link: share
+// a project after arriving from the home page and you got the site card.
+// tools/build.mjs writes every page's tags into its static HTML, so copy them
+// from there rather than keep a second list here.
+const SHARE_TAGS = 'meta[name="description"],link[rel="canonical"],meta[property^="og:"],meta[name^="twitter:"]';
+let shareFor = location.pathname;   // the page as loaded already has its own tags
+function syncShareTags(path){
+  if (path === shareFor) return;
+  shareFor = path;
+  fetch(path.endsWith('/') ? path : path + '/')
+    .then(r => r.ok ? r.text() : null)
+    .then(html => {
+      if (!html || shareFor !== path) return;          // a 404, or the visitor has moved on
+      const next = new DOMParser().parseFromString(html, 'text/html').head.querySelectorAll(SHARE_TAGS);
+      if (!next.length) return;
+      document.head.querySelectorAll(SHARE_TAGS).forEach(n => n.remove());
+      const frag = document.createDocumentFragment();
+      next.forEach(n => frag.appendChild(document.importNode(n, true)));
+      const title = document.head.querySelector('title');
+      title ? title.after(frag) : document.head.appendChild(frag);
+    })
+    .catch(() => {});
+}
+
 function App(){
   const [theme, toggle] = useTheme();
   const [loc, setLoc]   = useState(() => { seen.add(location.pathname); return parsePath(location.pathname); });
@@ -601,6 +627,7 @@ function App(){
     else if (loc.route === '404')     t = 'Not found · ' + base;
     document.title = t;
     if (firstCount.current){ firstCount.current = false; return; }
+    syncShareTags(location.pathname);
     const gc = window.goatcounter;
     if (gc && gc.count) gc.count({ path: location.pathname, title: t });
   }, [loc]);
