@@ -251,17 +251,16 @@ html.lenis,html.lenis body{height:auto}
   font:inherit;font-size:15px;font-weight:600;letter-spacing:-.005em;white-space:nowrap;cursor:pointer;
   transition:color .45s var(--ease-expo),box-shadow .3s ease,transform .18s var(--ease);
 }
-.cb-c{position:absolute;z-index:-1;right:5px;top:5px;bottom:5px;width:40px;border-radius:999px;background:var(--cb-face);
+.cb-c{position:absolute;z-index:-1;right:5px;top:5px;bottom:5px;width:var(--cb-d,40px);border-radius:999px;background:var(--cb-face);
   transition:width .6s var(--ease-expo),right .6s var(--ease-expo),top .6s var(--ease-expo),bottom .6s var(--ease-expo)}
-.cb-i{position:absolute;right:5px;top:50%;width:40px;height:40px;margin-top:-20px;display:grid;place-items:center;color:var(--cb-ico);
+.cb-i{position:absolute;right:5px;top:50%;width:var(--cb-d,40px);height:var(--cb-d,40px);margin-top:calc(var(--cb-d,40px) / -2);display:grid;place-items:center;color:var(--cb-ico);
   transition:transform .55s var(--ease-expo)}
 .cb-t{position:relative;display:inline-flex;align-items:center;gap:8px;transition:transform .55s var(--ease-expo)}
 .cb-ghost{--cb-bg:transparent;--cb-fg:var(--ink);--cb-ring:var(--rule-2);--cb-face:var(--ink);--cb-ico:var(--paper);--cb-hfg:var(--paper)}
 /* on an orange surface the round end is paper and the button fills with it */
 .on-accent .cb,.cb.on-accent{--cb-bg:var(--ink);--cb-fg:var(--paper);--cb-face:var(--paper);--cb-ico:var(--ink);--cb-hfg:var(--ink)}
 .cb-sm{height:42px;padding:0 50px 0 18px;font-size:14px}
-.cb-sm .cb-c{width:32px}
-.cb-sm .cb-i{width:32px;height:32px;margin-top:-16px}
+.cb-sm{--cb-d:32px}
 @media (hover:hover) and (pointer:fine){
   .cb:not(:disabled,[aria-disabled="true"]):hover{color:var(--cb-hfg);--cb-ring:transparent}
   .cb:not(:disabled,[aria-disabled="true"]):hover .cb-c{width:calc(100% + 2px);right:-1px;top:-1px;bottom:-1px}
@@ -674,7 +673,7 @@ html.lenis,html.lenis body{height:auto}
 }
 @media (max-width:520px){
   .hero-ctas .cb{height:44px;padding:0 54px 0 18px;font-size:14px}
-  .hero-ctas .cb .cb-c{width:34px}.hero-ctas .cb .cb-i{width:34px;height:34px;margin-top:-17px}
+  .hero-ctas .cb{--cb-d:34px}
 }
 
 /* ─── The project folder ───────────────────────────────────────────────────
@@ -779,8 +778,7 @@ html[data-theme="light"] .hf-floor{background:rgba(120,40,0,.22)}
   transition:opacity .6s ease,transform .8s var(--ease-expo);
 }
 .veil-foot .cb{pointer-events:auto;height:58px;padding:0 70px 0 28px;font-size:17px}
-.veil-foot .cb .cb-c{width:48px}
-.veil-foot .cb .cb-i{width:48px;height:48px;margin-top:-24px}
+.veil-foot .cb{--cb-d:48px}
 .veil-foot.on{opacity:1;transform:none}
 
 /* the same intro, unanimated (reduced motion) */
@@ -948,12 +946,13 @@ html[data-theme="light"] .hf-floor{background:rgba(120,40,0,.22)}
 .compose .send.cb{
   --cb-bg:transparent;--cb-fg:var(--form-fg);--cb-ring:var(--form-line);
   --cb-face:var(--form-fg);--cb-ico:var(--form-bg);--cb-hfg:var(--form-bg);
-  height:44px;padding:0 54px 0 20px;font-size:14.5px;
+  height:44px;padding:0 54px 0 20px;font-size:14.5px;--cb-d:34px;
 }
 .compose .send.cb.ready,.compose .send.cb.sent{--cb-face:var(--accent);--cb-ico:var(--on-accent);--cb-hfg:var(--on-accent);--cb-ring:color-mix(in oklab,var(--accent) 60%,transparent)}
-.compose .send.cb .cb-c{width:34px}
-.compose .send.cb .cb-i{width:34px;height:34px;margin-top:-17px}
 .send.cb[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
+/* while it sends, the button stays filled and the plane flies off */
+.send.cb.cb-fly{color:var(--cb-hfg);--cb-ring:transparent;cursor:default}
+.send.cb.cb-fly .cb-c{width:calc(100% + 2px);right:-1px;top:-1px;bottom:-1px}
 .send.cb.sent{--cb-bg:var(--accent);--cb-fg:var(--on-accent);--cb-ring:transparent;opacity:1}
 .send-label{animation:send-in .24s var(--ease)}
 @keyframes send-in{from{opacity:0;filter:blur(2px);transform:translateY(3px)}}
