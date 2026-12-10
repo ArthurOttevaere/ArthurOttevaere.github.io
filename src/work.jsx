@@ -132,16 +132,18 @@ function Projects(){
 
   useReveals(rootRef, [filter, sort]);
 
-  // The dot belongs to the row, not to a filter, so it can travel between them
-  // the way the nav's pill does. It takes its place before it learns to move.
+  // The ink pill belongs to the row, not to a filter, so it can slide between
+  // them. It takes its place before it learns to move.
   const filtersRef = useRef(null);
   const dotRef = useRef(null);
   useLayoutEffect(() => {
-    const box = filtersRef.current, dot = dotRef.current;
-    if (!box || !dot) return;
+    const box = filtersRef.current, pill = dotRef.current;
+    if (!box || !pill) return;
     const place = () => {
       const on = box.querySelector('.filter.on');
-      if (on) dot.style.transform = 'translate(' + on.offsetLeft + 'px,' + (on.offsetTop + on.offsetHeight / 2) + 'px)';
+      if (!on) return;
+      pill.style.width = on.offsetWidth + 'px';
+      pill.style.transform = 'translateX(' + on.offsetLeft + 'px)';
     };
     place();
     const ro = new ResizeObserver(place);           // a wrap, or the font landing
@@ -159,14 +161,13 @@ function Projects(){
     <div className="page" ref={rootRef}>
       <div className="shell">
         <header className="page-head">
-          <span className="eyebrow rv rv-fade">Selected work · {projectYears()}</span>
           <ProjectsTitle list={list} filter={filter}/>
           <p className="lede rv rv-up" style={{ '--d': '.1s' }}>{COPY('workLede', 'A mix of coursework and weekend builds. Each one is a small bet on a tool I wanted to get fluent in.')}</p>
         </header>
 
         <div className="work-bar">
           <div className="filters" ref={filtersRef}>
-            <span className="filter-dot" ref={dotRef} aria-hidden="true"/>
+            <span className="filter-pill" ref={dotRef} aria-hidden="true"/>
             {cats.map(c => (
               <button key={c} type="button" aria-pressed={filter === c}
                       className={'filter' + (filter === c ? ' on' : '')}
@@ -178,7 +179,9 @@ function Projects(){
           <button type="button" className={'sort' + (sort === 'asc' ? ' asc' : '')}
                   onClick={() => setSort(s => s === 'desc' ? 'asc' : 'desc')}
                   aria-label={sort === 'desc' ? 'Sorted newest first — switch to oldest first' : 'Sorted oldest first — switch to newest first'}>
-            {sort === 'desc' ? 'Newest first' : 'Oldest first'} <Icon.ArrowDown/>
+            <span className="sort-k">Sort</span>
+            <span className="sort-w" aria-hidden="true"><span>Newest first</span><span>Oldest first</span></span>
+            <Icon.ArrowDown/>
           </button>
         </div>
 
@@ -208,22 +211,29 @@ function ProjectPage({ id }){
   const files    = projAttachments(p);
   const skills   = projSkills(p);
   const links    = projLinks(p);
+  const repo     = links.find(l => /github\./i.test(l.url));
+  const others   = links.filter(l => l !== repo);
 
   return (
     <article className="page" ref={rootRef}>
       <header className="shell pp-head">
-        <Link to="/work/" className="back"><Icon.Arrow/> All projects</Link>
-        <div className="pp-eyebrow"><span className="eyebrow rv rv-fade">{p.cat} · {projDateLabel(p)}</span></div>
+        <Link to="/work/" className="back" aria-label="All projects">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M13 8H3M7 4 3 8l4 4"/></svg>
+          <span>All projects</span>
+        </Link>
         <Words as="h1" className="pp-title" text={p.title} dot/>
         {p.subtitle ? <p className="pp-sub rv rv-up">{p.subtitle}</p> : null}
 
-        <div className="pp-intro">
-          <p className="pp-lead rv rv-up">{p.summary}</p>
-          {links.length ? (
-            <div className="pp-links rv rv-up" style={{ '--d': '.08s' }}>
-              {links.map((l, i) => <ProjectLink key={i} url={l.url} label={l.label} btn/>)}
-            </div>
-          ) : null}
+        <div className={'pp-intro' + (repo ? ' has-repo' : '')}>
+          <div className="pp-intro-l">
+            <p className="pp-lead rv rv-up">{p.summary}</p>
+            {others.length ? (
+              <div className="pp-links rv rv-up" style={{ '--d': '.08s' }}>
+                {others.map((l, i) => <ProjectLink key={i} url={l.url} label={l.label} btn/>)}
+              </div>
+            ) : null}
+          </div>
+          {repo ? <RepoFolder url={repo.url} p={p}/> : null}
         </div>
 
         <div className="pp-cover rv rv-media">
@@ -233,7 +243,7 @@ function ProjectPage({ id }){
       </header>
 
       <div className="shell pp-body">
-        <Rail p={p}/>
+        <Rail p={p} toc={sections.filter(s => s.title).map(s => s.title)}/>
         <div className="pp-content">
           {sections.map((s, i) => <Section key={i} s={s} n={i + 1}/>)}
           {gallery.length ? <Gallery items={gallery} n={sections.length + 1} title={p.galleryTitle}/> : null}
@@ -250,49 +260,169 @@ function ProjectPage({ id }){
   );
 }
 
-// Small link that knows what it points at (GitHub, Notion, anything else).
+// Small link that knows what it points at (GitHub, Notion, a file, anything else).
 function ProjectLink({ url, label, btn }){
   const k = linkKind(url);
   if (!k) return null;
+  if (btn){
+    const icon = k.icon === 'Github' ? 'gh' : /\.(pdf|docx?|pptx?|xlsx?)($|\?)/i.test(url) ? 'doc' : 'out';
+    return (
+      <ChipBtn href={url} icon={icon} ghost className="cb-sm" target="_blank" rel="noopener noreferrer"
+               onClick={e => e.stopPropagation()}>{label || k.label}</ChipBtn>
+    );
+  }
   const Glyph = Icon[k.icon] || Icon.ArrowUR;
   return (
-    <a href={url} target="_blank" rel="noopener noreferrer"
-       className={btn ? 'btn btn-line btn-sm' : 'link-arrow'}
+    <a href={url} target="_blank" rel="noopener noreferrer" className="link-arrow"
        onClick={e => e.stopPropagation()}>
       <Glyph/> <span>{label || k.label}</span>
     </a>
   );
 }
 
-// The spec sheet, sticky beside the text.
-function Rail({ p }){
-  const rows = [
-    ['Context',  p.context || p.cat],
-    ['Role',     p.role],
-    ['Team',     p.team],
-    ['Duration', p.duration],
-    ['Date',     projDateLabel(p)],
-  ].filter(r => r[1]);
-  const tools = Array.isArray(p.tags) ? p.tags : [];
-  const links = projLinks(p);
+/* ── The code, as the home page's folder ───────────────────────────────────
+   Same outline and oranges as the landing folder: hover it and the front
+   tips toward you while three files of the repo fan out. The file names are
+   the language's usual suspects, so they read as "a repo" at a glance. */
+const RF_BACK  = 'M0 24 C0 11 11 0 24 0 L146 0 C160 0 166 5 174 14 L182 23 C188 29 194 31 204 31 L400 31 C413 31 424 42 424 55 L424 312 C424 341 414 351 385 351 L39 351 C10 351 0 341 0 312 Z';
+const RF_FRONT = 'M0 168 C0 152 12 140 28 140 L176 140 C214 140 222 80 262 80 L396 80 C412 80 424 92 424 108 L424 314 C424 344 414 354 384 354 L40 354 C10 354 0 344 0 314 Z';
+function repoFiles(p){
+  const t = (Array.isArray(p.tags) ? p.tags : []).join(' ').toLowerCase();
+  if (/python/.test(t)) return ['README.md', 'main.py', /excel|openpyxl/.test(t) ? 'data.xlsx' : 'requirements.txt'];
+  if (/\br\b/.test(t))   return ['README.md', 'analysis.R', 'data.csv'];
+  if (/power ?bi|excel/.test(t)) return ['README.md', 'dashboard.pbix', 'sales.xlsx'];
+  return ['README.md', 'index.js', 'package.json'];
+}
+function RepoFolder({ url, p }){
+  const name = url.replace(/\/+$/, '').split('/').pop();
+  const parts = name.split(/(?<=[-_])/);                  // let a long repo name break after its dashes
+  const lang = (Array.isArray(p.tags) && p.tags[0]) || 'Code';
+  const files = repoFiles(p);
   return (
-    <aside className="rail rv rv-fade">
-      <dl className="facts">
-        {rows.map(([k, v]) => (
-          <div className="fact" key={k}><dt>{k}</dt><dd>{v}</dd></div>
-        ))}
-      </dl>
-      {tools.length ? (
-        <div className="rail-block">
-          <div className="rail-h">Built with</div>
-          <ul className="tools">{tools.map(t => <li key={t}>{t}</li>)}</ul>
-        </div>
-      ) : null}
-      {links.length ? (
-        <div className="rail-block">
-          <div className="rail-h">Links</div>
-          <div className="rail-links">{links.map((l, i) => <ProjectLink key={i} url={l.url} label={l.label} btn/>)}</div>
-        </div>
+    <a className="rf rv rv-up" href={url} target="_blank" rel="noopener noreferrer"
+       aria-label={name + ' on GitHub'} style={{ '--d': '.12s' }}>
+      <span className="rf-floor" aria-hidden="true"/>
+      <svg className="rf-back" viewBox="0 0 424 354" aria-hidden="true">
+        <defs><linearGradient id="rf-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FF6A2E"/><stop offset="1" stopColor="#E8440F"/></linearGradient></defs>
+        <path d={RF_BACK} fill="url(#rf-b)"/>
+      </svg>
+      {files.map((f, i) => (
+        <span className={'rf-sheet s' + (i + 1)} key={f} aria-hidden="true">
+          <b>{f}</b>
+          {/\.(xlsx|csv)$/.test(f) ? <em/> : <><i/><i className="s"/><i/><i className="s"/></>}
+        </span>
+      ))}
+      <svg className="rf-shade" viewBox="0 0 424 354" aria-hidden="true">
+        <defs><linearGradient id="rf-s" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="#501000" stopOpacity=".55"/><stop offset=".34" stopColor="#501000" stopOpacity=".18"/><stop offset=".6" stopColor="#501000" stopOpacity="0"/></linearGradient></defs>
+        <path d={RF_BACK} fill="url(#rf-s)"/>
+      </svg>
+      <span className="rf-front">
+        <svg viewBox="0 0 424 354" aria-hidden="true">
+          <defs>
+            <linearGradient id="rf-t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFA880" stopOpacity=".94"/><stop offset="1" stopColor="#FF784A" stopOpacity=".97"/></linearGradient>
+            <radialGradient id="rf-r" cx=".62" cy=".3" r=".7"><stop offset="0" stopColor="#FFE6D6" stopOpacity=".45"/><stop offset="1" stopColor="#FFE6D6" stopOpacity="0"/></radialGradient>
+            <linearGradient id="rf-e" x1="0" y1="0" x2="0" y2="1"><stop offset=".2" stopColor="#fff" stopOpacity=".6"/><stop offset=".55" stopColor="#fff" stopOpacity="0"/></linearGradient>
+          </defs>
+          <path d={RF_FRONT} fill="url(#rf-t)"/><path d={RF_FRONT} fill="url(#rf-r)"/>
+          <path d={RF_FRONT} fill="none" stroke="url(#rf-e)" strokeWidth="1.2"/>
+        </svg>
+        <Icon.Github className="rf-gh"/>
+        <span className="rf-label">{parts.map((x, i) => <React.Fragment key={i}>{x}{i < parts.length - 1 ? <wbr/> : null}</React.Fragment>)}</span>
+        <span className="rf-count">{lang} · on GitHub</span>
+      </span>
+    </a>
+  );
+}
+
+// The spec sheet, sticky beside the text: when, what kind of work, with what,
+// and the page's contents underneath, quiet, following your reading.
+const TOOL_TINT = {
+  python: ['#3572A5', 'Py'], sql: ['#C9771B', 'SQ'], excel: ['#1F7A4C', 'Xl'], powerbi: ['#E2B10C', 'BI', '#2A2200'],
+  dax: ['#E2B10C', 'Dx', '#2A2200'], canva: ['#00A9B3', 'Ca'], r: ['#276DC3', 'R'], pandas: ['#150458', 'pd'],
+  'scikit-learn': ['#F7931E', 'sk'], numpy: ['#4D77CF', 'np'], javascript: ['#E8CF1E', 'JS', '#2A2400'],
+  fastapi: ['#05998B', 'Fa'], flask: ['#2B2B2B', 'Fl'], 'next.js': ['#111', 'N'], supabase: ['#3ECF8E', 'Sb', '#0B2A1C'],
+  openpyxl: ['#1F7A4C', 'xl'], xgboost: ['#1A73E8', 'XG'], lightgbm: ['#2E7D32', 'LG'], nltk: ['#3B5B92', 'nl'],
+  networkx: ['#2C6E91', 'nx'], gephi: ['#5A5A5A', 'Ge'],
+};
+function toolTint(t){
+  const k = String(t).toLowerCase().replace(/\s+/g, '');
+  return TOOL_TINT[k] || TOOL_TINT[String(t).toLowerCase()] || ['var(--ink-2)', String(t).replace(/[^A-Za-z0-9]/g, '').slice(0, 2), 'var(--paper)'];
+}
+const RAIL_ICO = {
+  cat:  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true"><path d="M1.5 6 8 3l6.5 3L8 9z"/><path d="M4.5 7.5v3c0 1 1.6 2 3.5 2s3.5-1 3.5-2v-3"/></svg>,
+  solo: <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true"><circle cx="8" cy="5.4" r="2.4"/><path d="M3.4 13.4c.5-2.4 2.3-3.7 4.6-3.7s4.1 1.3 4.6 3.7"/></svg>,
+  team: <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true"><circle cx="5.6" cy="5.4" r="2.1"/><circle cx="11" cy="6" r="1.7"/><path d="M1.8 13c.4-2.2 1.9-3.4 3.8-3.4s3.4 1.2 3.8 3.4M10.4 9.7c1.9-.2 3.4.9 3.8 3.3"/></svg>,
+  time: <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true"><circle cx="8" cy="8" r="5.8"/><path d="M8 4.8V8l2.2 1.4"/></svg>,
+};
+function Rail({ p, toc }){
+  const label = projDateLabel(p);
+  const m = String(label).match(/^(.*?)\s*(\d{4})$/);
+  const year = m ? m[2] : label, rest = m ? m[1] : '';
+  const MONTHS = { Jan: 'January', Feb: 'February', Mar: 'March', Apr: 'April', Jun: 'June', Jul: 'July', Aug: 'August', Sep: 'September', Sept: 'September', Oct: 'October', Nov: 'November', Dec: 'December' };
+  const when = rest.replace(/[A-Z][a-z]+/, w => MONTHS[w] || w);
+  const solo = /^solo/i.test(p.role || '');
+  const tags = [
+    p.cat ? ['cat', p.cat] : null,
+    p.team ? ['team', p.team] : solo ? ['solo', String(p.role).replace(/\s*[—–-]\s*/, ', ')] : null,
+    p.duration ? ['time', p.duration] : null,
+  ].filter(Boolean);
+  const tools = Array.isArray(p.tags) ? p.tags : [];
+  const ctx = p.context && p.context !== p.cat ? p.context : '';
+
+  const railRef = useRef(null);
+  useEffect(() => {
+    const rail = railRef.current;
+    if (!rail || !toc.length) return;
+    const secs = [...document.querySelectorAll('.pp-content [data-toc]')];
+    const links = [...rail.querySelectorAll('.toc a')], th = rail.querySelector('.toc-th');
+    let cur = -1, raf = 0;
+    const spy = () => {
+      raf = 0;
+      const line = window.innerHeight * .36;
+      let i = 0;
+      secs.forEach((s, j) => { if (s.getBoundingClientRect().top < line) i = j; });
+      if (i === cur) return;
+      cur = i;
+      links.forEach((a, j) => { a.classList.toggle('on', j === i); a.classList.toggle('past', j < i); });
+      const a = links[i];
+      if (a && th){ th.style.transform = 'translateY(' + a.offsetTop + 'px)'; th.style.height = a.offsetHeight + 'px'; }
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(spy); };
+    spy();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); cancelAnimationFrame(raf); };
+  }, [p.id]);
+  const go = (e, i) => {
+    e.preventDefault();
+    const s = document.querySelectorAll('.pp-content [data-toc]')[i];
+    if (s) scrollToEl(s, -110);
+  };
+
+  return (
+    <aside className="rail rv rv-fade" ref={railRef}>
+      <div className="rail-facts">
+        <p className="rail-when"><b>{year}</b>{when ? <span>{when}</span> : null}</p>
+        {ctx ? <p className="rail-ctx">{ctx}</p> : null}
+        {tags.length ? (
+          <ul className="rail-tags">{tags.map(([k, v]) => <li key={k}>{RAIL_ICO[k]}{v}</li>)}</ul>
+        ) : null}
+        {tools.length ? (
+          <ul className="rail-tools" aria-label="Built with">
+            {tools.map(t => { const [bg, ab, fg] = toolTint(t); return (
+              <li key={t}><i style={{ background: bg, color: fg || '#fff' }} aria-hidden="true">{ab}</i>{t}</li>
+            ); })}
+          </ul>
+        ) : null}
+      </div>
+      {toc.length > 1 ? (
+        <nav className="toc" aria-label="Contents">
+          <p className="toc-h">Contents</p>
+          <ul>
+            <span className="toc-th" aria-hidden="true"/>
+            {toc.map((t, i) => <li key={i}><a href={'#s' + (i + 1)} onClick={e => go(e, i)}>{t}</a></li>)}
+          </ul>
+        </nav>
       ) : null}
     </aside>
   );
@@ -307,8 +437,7 @@ function Section({ s, n }){
     <ul key={key}>{items.map((t, j) => <li key={j}><span>{t}</span></li>)}</ul>
   );
   return (
-    <section className="sec rv rv-up">
-      <div className="sec-n">{String(n).padStart(2, '0')}</div>
+    <section className="sec rv rv-up" data-toc={s.title ? '' : undefined}>
       {s.title ? <h2 className="sec-h">{s.title}</h2> : null}
       <div className="prose">
         {body.map((b, i) => {
@@ -579,28 +708,141 @@ function Takeaways({ items }){
   );
 }
 
-/* ── The way out — pure navigation: a quiet way back, and one big invitation
-   to the next project. Nothing here is content, and it should look it. ── */
+/* ── The way out: every project as a hand of cards ─────────────────────────
+   The cards overlap, the one you are reading raised with an orange edge and a
+   "You're here" tag. Pointing at a card lifts it and slides every card after
+   it aside, so it is uncovered rather than brought forward: the stacking
+   order never changes and no card ever jumps over another. Which card you
+   are on is read from where the cards are GOING (their target layout), not
+   where they are mid-move, and the gap beside an uncovered card keeps the
+   current one, so nothing flickers. Under it, previous / next as one pill. */
 function Outro({ p }){
   const all  = PROJS().slice().sort((a, b) => projDateKey(b) - projDateKey(a));
-  const idx  = all.findIndex(x => x.id === p.id);
-  const next = all.length > 1 ? all[(idx + 1) % all.length] : null;
+  const here = Math.max(0, all.findIndex(x => x.id === p.id));
+  const prev = all.length > 1 ? all[(here - 1 + all.length) % all.length] : null;
+  const next = all.length > 1 ? all[(here + 1) % all.length] : null;
+  const rowRef = useRef(null);
+
+  useLayoutEffect(() => {
+    const row = rowRef.current;
+    if (!row) return;
+    const cards = [...row.querySelectorAll('.pd-card')], hit = row.querySelector('.pd-hit'), tag = row.querySelector('.pd-here');
+    const cap = row.parentNode.querySelector('.pd-cap'), sub = row.parentNode.querySelector('.pd-sub');
+    const N = cards.length;
+    let H = undefined, W = 150, step = 58, spread = 104, capT = 0;
+    // the hand always fits its column: the overlap grows on a narrow screen
+    const fit = () => {
+      W = cards[0].offsetWidth;
+      step = Math.min(58, Math.max(14, (row.clientWidth - W - 8) / Math.max(1, N - 1)));
+      cards.forEach((c, j) => { c.style.marginLeft = j ? -(W - step) + 'px' : '0px'; });
+      spread = W - step + 12;
+    };
+    const dxOf = (j, h) => h == null || h === N - 1 ? 0 : (j <= h ? -spread / 2 : spread / 2);
+    const zoneAt = (x, h) => {
+      for (let j = N - 1; j >= 0; j--){                 // the topmost card wins: later cards lie on earlier ones
+        const L = cards[j].offsetLeft + dxOf(j, h);
+        if (x >= L && x < L + W) return j;
+      }
+      return -1;
+    };
+    const placeTag = () => {
+      const c = cards[here];
+      tag.style.setProperty('--hx', c.offsetLeft + W / 2 + dxOf(here, H) + 'px');
+      tag.style.setProperty('--hy', (here === H ? -20 : -8) + 'px');
+    };
+    const roll = text => {
+      [...cap.children].slice(0, -1).forEach(c => c.remove());   // never more than two lines in flight
+      const old = cap.lastElementChild;
+      if (old && old.textContent === text) return;
+      const n = document.createElement('span');
+      n.textContent = text; n.className = 'pre'; cap.appendChild(n);
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (old) old.className = 'out'; n.className = ''; }));
+      setTimeout(() => { if (old && old.parentNode) old.remove(); }, 450);
+    };
+    const setH = h => {
+      if (h === H) return;
+      H = h;
+      cards.forEach((c, j) => {
+        c.style.setProperty('--dx', dxOf(j, h) + 'px');
+        c.style.setProperty('--dy', (j === h ? -20 : j === here ? -8 : 0) + 'px');
+        c.style.setProperty('--rt', (j === h ? 0 : ((j % 3) - 1) * 2) + 'deg');
+        c.classList.toggle('lift', j === h);
+      });
+      placeTag();
+      hit.classList.toggle('off', h == null);
+      const k = h == null ? here : h;
+      clearTimeout(capT);                               // the caption follows once the pointer settles
+      capT = setTimeout(() => {
+        roll(all[k].title);
+        sub.textContent = [all[k].cat, all[k].year].filter(Boolean).join(', ');
+      }, h == null ? 120 : 70);
+    };
+    const move = e => {
+      const x = e.clientX - row.getBoundingClientRect().left, j = zoneAt(x, H);
+      if (j >= 0) setH(j);
+      else {
+        const L0 = cards[0].offsetLeft + dxOf(0, H), L1 = cards[N - 1].offsetLeft + dxOf(N - 1, H) + W;
+        if (x < L0 - 8 || x > L1 + 8) setH(null);      // in a gap between cards: keep the current one
+      }
+    };
+    const leave = () => setH(null);
+    const click = e => {
+      if (e.pointerType === 'touch' || H == null) move(e);
+      if (H != null) cards[H].click();
+    };
+    hit.addEventListener('pointermove', move);
+    hit.addEventListener('pointerleave', leave);
+    hit.addEventListener('click', click);
+    const onFocus = cards.map((c, j) => () => setH(j));
+    const onBlur = () => setTimeout(() => { if (!row.contains(document.activeElement)) setH(null); });
+    cards.forEach((c, j) => { c.addEventListener('focus', onFocus[j]); c.addEventListener('blur', onBlur); });
+    const ro = new ResizeObserver(() => {
+      tag.style.transition = 'none'; fit(); const h = H; H = undefined; setH(h == null ? null : h);
+      tag.offsetWidth; tag.style.transition = '';
+    });
+    fit(); setH(null); ro.observe(row);
+    return () => {
+      ro.disconnect(); clearTimeout(capT);
+      hit.removeEventListener('pointermove', move); hit.removeEventListener('pointerleave', leave); hit.removeEventListener('click', click);
+      cards.forEach((c, j) => { c.removeEventListener('focus', onFocus[j]); c.removeEventListener('blur', onBlur); });
+    };
+  }, [p.id]);
+
+  const Arrow = ({ d }) => (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={d === 'l' ? 'M13 8H3.5M7.5 4 3.5 8l4 4' : 'M3 8h9.5M8.5 4l4 4-4 4'}/>
+    </svg>
+  );
   return (
-    <section className="shell">
-      <nav className="pnav" aria-label="More projects">
-        <Link to="/work/" className="pnav-back"><Icon.Arrow/> All projects</Link>
-        {next && next.id !== p.id ? (
-          <Link to={projectPath(next.id)} className="pnav-next" aria-label={'Next project: ' + next.title}>
-            <span className="pnav-media"><CoverArt cover={next.cover} title={next.title} sizes="148px"/></span>
-            <span className="pnav-text">
-              <span className="eyebrow">Next project</span>
-              <span className="pnav-t">{splitTitle(next)[0]}</span>
-              <span className="pnav-m">{next.cat} · {projDateLabel(next)}</span>
-            </span>
-            <span className="pnav-go" aria-hidden="true"><Icon.Arrow/></span>
+    <section className="shell pd" aria-label="More projects">
+      <div className="pd-row" ref={rowRef}>
+        {all.map((x, i) => (
+          <Link key={x.id} to={projectPath(x.id)} className={'pd-card' + (i === here ? ' here' : '')}
+                aria-label={x.title} aria-current={i === here ? 'page' : undefined}>
+            <CoverArt cover={x.cover} title="" sizes="150px"/>
           </Link>
-        ) : null}
-      </nav>
+        ))}
+        <div className="pd-here" aria-hidden="true">
+          <span>You’re here</span>
+          <svg viewBox="0 0 10 7"><path d="M0 0h10L5.9 5.9a1.3 1.3 0 0 1-1.8 0z" fill="currentColor"/></svg>
+        </div>
+        <div className="pd-hit" aria-hidden="true"/>
+      </div>
+      <p className="pd-cap" aria-hidden="true"><span>{all[here].title}</span></p>
+      <p className="pd-sub" aria-hidden="true">{[all[here].cat, all[here].year].filter(Boolean).join(', ')}</p>
+      {prev && next ? (
+        <nav className="pd-nav" aria-label="Previous and next project">
+          <div className="pd-pair">
+            <Link to={projectPath(prev.id)} className="pd-pn pv" aria-label={'Previous project: ' + prev.title}>
+              <span className="pd-c"/><span className="pd-a"><Arrow d="l"/></span><b>{splitTitle(prev)[0]}</b>
+            </Link>
+            <span className="pd-sep" aria-hidden="true"/>
+            <Link to={projectPath(next.id)} className="pd-pn nx" aria-label={'Next project: ' + next.title}>
+              <span className="pd-c"/><span className="pd-a"><Arrow d="r"/></span><b>{splitTitle(next)[0]}</b>
+            </Link>
+          </div>
+        </nav>
+      ) : null}
     </section>
   );
 }
@@ -612,13 +854,13 @@ function NotFound(){
   return (
     <div className="page nf">
       <div className="nf-in shell">
-        <span className="eyebrow">404 · Not found</span>
+        <p className="nf-k">Page not found</p>
         <h1 className="sec-title nf-title">This page went for a run<span className="nf-gap" aria-hidden="true"/></h1>
         <p className="lede nf-lede">The link is broken, or the page moved. Its full stop is still here, on the track below: <em>take over whenever you like.</em></p>
         <RunGame attract/>
         <div className="nf-ctas">
-          <Link to="/" className="btn btn-ink">Home <Icon.Arrow/></Link>
-          <Link to="/work/" className="btn btn-line">See the work</Link>
+          <ChipBtn to="/" icon="home">Home</ChipBtn>
+          <ChipBtn to="/work/" icon="folder" ghost>See the work</ChipBtn>
         </div>
       </div>
     </div>

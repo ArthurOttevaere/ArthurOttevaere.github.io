@@ -94,9 +94,11 @@ function ThemeButton({ theme, toggle, className }){
 function CvButton(){
   const links = useCvLinks();
   const [open, setOpen] = useState(false);
+  const [hov, setHov] = useState(-1);
+  const [hy, setHy] = useState(4);
   const ref = useRef(null);
   useEffect(() => {
-    if (!open) return;
+    if (!open){ setHov(-1); return; }
     const down = e => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
     const key  = e => { if (e.key === 'Escape') setOpen(false); };
     document.addEventListener('mousedown', down);
@@ -105,20 +107,42 @@ function CvButton(){
   }, [open]);
   if (!links.length) return null;
   if (links.length === 1) {
-    return <a className="nav-cv" href={links[0].href} target="_blank" rel="noopener noreferrer">CV <Icon.Download/></a>;
+    return (
+      <a className="nav-cv" href={links[0].href} target="_blank" rel="noopener noreferrer">
+        <span className="cvd-rise" aria-hidden="true"/>CV <Icon.Download/>
+      </a>
+    );
   }
+  // The menu drops out of the button itself: the CV pill widens and grows
+  // down into an orange box holding the languages. One ink lozenge glides
+  // from item to item under the pointer (hy is its offset).
   return (
     <span className="nav-cv-wrap" ref={ref}>
-      <button type="button" className="nav-cv" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}>
-        CV <Icon.Download/>
-      </button>
-      <span className={'cv-pop' + (open ? ' open' : '')} role="menu" aria-hidden={!open}>
-        {links.map(c => (
-          <a key={c.lang} href={c.href} target="_blank" rel="noopener noreferrer" role="menuitem"
-             tabIndex={open ? 0 : -1} onClick={() => setOpen(false)}>
-            <span className="lang mono">{c.lang.toUpperCase()}</span><span>{c.label}</span>
-          </a>
-        ))}
+      <span className={'cvd' + (open ? ' open' : '')}>
+        <span className="cvd-rise" aria-hidden="true"/>
+        <button type="button" className="cvd-hd" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+          CV
+          <svg className="cvd-chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+        </button>
+        <span className="cvd-bd"><span className="cvd-clip">
+          <span className="cvd-rule" aria-hidden="true"/>
+          <span className={'cvd-its' + (hov >= 0 ? ' hov' : '')} role="menu" aria-hidden={!open}
+                onPointerLeave={() => setHov(-1)}>
+            <span className="cvd-hl" aria-hidden="true" style={{ '--hy': hy + 'px' }}/>
+            {links.map((c, i) => (
+              <a key={c.lang} href={c.href} target="_blank" rel="noopener noreferrer" role="menuitem"
+                 className={hov === i ? 'h' : ''} tabIndex={open ? 0 : -1}
+                 onPointerEnter={e => { setHov(i); setHy(e.currentTarget.offsetTop); }}
+                 onFocus={e => { setHov(i); setHy(e.currentTarget.offsetTop); }}
+                 onClick={() => setTimeout(() => setOpen(false), 350)}>
+                <span className="cvd-tg">{c.lang.toUpperCase()}</span><span className="cvd-nm">{c.label}</span>
+                <svg className="cvd-dl" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <g className="cvd-arw"><path d="M8 2v8.5M4.5 7.5 8 11l3.5-3.5"/></g><path d="M3 14h10"/>
+                </svg>
+              </a>
+            ))}
+          </span>
+        </span></span>
       </span>
     </span>
   );
@@ -264,6 +288,71 @@ const FOOT_FOREST = Array.from({ length: 22 }, (_, i) =>
   `<span class="fir-tree"><span class="fir-twig">${firSVG(i * 47 + 5, i % 3 === 0)}</span></span></span>`
 ).join('');
 
+/* The tiles are drawn by hand: each outline is a rounded square traced with
+   a slightly unsteady pen (a seeded wobble, the stroke overshoots where it
+   closes), and the logos are pen strokes rather than filled marks. */
+function handRing(seed){
+  let t = seed * 9301 + 49297;
+  const rnd = () => { t = (t * 9301 + 49297) % 233280; return t / 233280 - .5; };
+  const S = 140, m = 9, r = 34, pts = [];
+  const per = (u) => {               // point on a rounded square, u in [0,1)
+    const side = S - 2 * m - 2 * r, arc = Math.PI * r / 2, L = 4 * (side + arc);
+    let d = ((u % 1) + 1) % 1 * L;
+    const corners = [[S - m - r, m + r, -Math.PI / 2], [S - m - r, S - m - r, 0], [m + r, S - m - r, Math.PI / 2], [m + r, m + r, Math.PI]];
+    const starts = [[m + r, m], [S - m, m + r], [S - m - r, S - m], [m, S - m - r]];
+    const dirs = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+    for (let k = 0; k < 4; k++){
+      if (d <= side) return [starts[k][0] + dirs[k][0] * d, starts[k][1] + dirs[k][1] * d];
+      d -= side;
+      if (d <= arc){ const [cx, cy, a0] = corners[k], a = a0 + d / r; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; }
+      d -= arc;
+    }
+    return starts[0];
+  };
+  const N = 28, u0 = .03 + rnd() * .04;
+  let w = 0;
+  for (let i = 0; i <= N + 2; i++){
+    w = w * .55 + rnd() * 2.6;              // a drift, not noise: the hand wanders
+    const [x, y] = per(u0 + i / N);
+    const k = i > N ? 1 + (i - N) * .9 : 0;  // the overshoot leaves the line a touch outside
+    pts.push([x + w * .6 + k, y + w * .6 - k * .4]);
+  }
+  let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++){
+    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += `C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+  }
+  return d;
+}
+const FOOT_RINGS = [handRing(3), handRing(11), handRing(23)];
+const HAND = { viewBox: '0 0 48 48', fill: 'none', stroke: 'currentColor', strokeWidth: 2.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, className: 'foot-glyph' };
+const FOOT_GLYPHS = {
+  mail: (
+    <svg {...HAND}>
+      <path d="M8.6 14.4c10.1-.9 21-.7 31 .2.7 6.6.6 13.5-.1 20.2-10.4.8-20.9.6-31.1-.3-.7-6.6-.5-13.5.2-20.1z"/>
+      <path d="M9.4 15.6c4.7 4.3 9.5 8 14.8 11.1 5.2-3.1 10.2-6.9 14.9-11.3"/>
+    </svg>
+  ),
+  linkedin: (
+    <svg {...HAND}>
+      <path d="M13.6 12.2c.6-.5 1.5-.3 1.7.4.2.8-.5 1.4-1.2 1.2-.7-.2-.9-1-.5-1.6"/>
+      <path d="M14.4 19.6c-.2 5.6 0 11.3.4 16.9"/>
+      <path d="M22.7 36.3c.2-5.8.1-11.3-.3-16.7"/>
+      <path d="M22.9 25.4c1.6-3.9 4.5-6 7.9-5.8 3.9.3 5.6 3 5.6 7.4 0 3.2-.1 6.3.3 9.4"/>
+    </svg>
+  ),
+  github: (
+    <svg {...HAND}>
+      <path d="M16.6 33.1c-4.8-1.9-7.4-6.1-7.2-11.2.1-2.7 1-5 2.6-6.8-.4-1.8-.3-3.9.4-5.8 2.3.1 4.4 1 6.4 2.5 3.4-1 7.2-1 10.6-.1 2-1.5 4.1-2.4 6.5-2.5.8 1.9.8 4 .4 5.9 1.6 1.8 2.5 4.1 2.6 6.7.2 5.2-2.5 9.4-7.4 11.3"/>
+      <path d="M20.1 32.6c-.7 1.6-.9 3.9-.8 7"/>
+      <path d="M28.2 32.5c.8 1.7 1 4 .9 7.1"/>
+      <path d="M19.4 36.3c-3.3.8-5.6-.3-7-3.1-.6-1.2-1.4-1.9-2.6-2.1"/>
+    </svg>
+  ),
+};
+
 function Footer(){
   const P = PROFILE();
   const [now, setNow] = useState(() => new Date());
@@ -316,18 +405,8 @@ function Footer(){
           </div>
         </div>
 
-        <div className="foot-note">
-          <span className="foot-note-label">A note from Arthur</span>
-          <p className="foot-note-text">
-            Thanks for scrolling all the way down. If an idea, a question, or just a hello
-            crossed your mind — {hasMail ? <a href={'mailto:' + P.email}>{P.email}</a> : <span>let's talk</span>}.
-            I'd love to hear from you.
-          </p>
-        </div>
-
         <div className="foot-socials">
           {socials.map((s, i) => {
-            const Glyph = Icon[s.icon];
             const disabled = s.href === '#';
             const isMail = s.id === 'mail' && !disabled;
             return (
@@ -339,7 +418,8 @@ function Footer(){
                  target={s.ext && !disabled ? '_blank' : undefined}
                  rel="noopener noreferrer"
                  onClick={e => { if (disabled){ e.preventDefault(); return; } if (isMail) copyMail(e); }}>
-                {isMail && copied ? <Icon.Check className="draw"/> : <Glyph/>}
+                <svg className="foot-ring" viewBox="0 0 140 140" aria-hidden="true"><path d={FOOT_RINGS[i]}/></svg>
+                {isMail && copied ? <Icon.Check className="draw"/> : FOOT_GLYPHS[s.id]}
                 {isMail && copied ? <span className="foot-tile-toast">Copied ✓</span> : null}
               </a>
             );

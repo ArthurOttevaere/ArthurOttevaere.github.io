@@ -228,4 +228,101 @@ const Icon = {
      ══════════════════════════════════════════════════════════════════ */
 };
 
+/* ── Chip buttons ─────────────────────────────────────────────────────────
+   Every button on the site. A round end carries an icon of where the button
+   leads; on hover the round end widens until it is the whole button, and the
+   icon acts the destination out. The icons are drawn in an 18-unit box and
+   every moving part turns around a fixed point of that box (CSS sets
+   transform-box: view-box), so nothing drifts between browsers. Parts drawn
+   as paper are filled with --cb-face, the colour of the round end, so they
+   hide what lies behind them. Motion lives in site.css (.cb-*). */
+const CB_STROKE = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round' };
+const CB_ENV = <><rect className="cb-face" x="2.5" y="4" width="13" height="10" rx="1.8"/><path d="M3 4.6 9 9.2l6-4.6"/></>;
+const CB_ICONS = {
+  // the front of the folder folds down from its bottom edge, a sheet rises
+  folder: () => (
+    <svg className="cbi cbi-folder" viewBox="0 0 18 18" {...CB_STROKE}>
+      <path d="M2.5 13.1V4.9c0-.8.6-1.4 1.4-1.4h3l1.6 1.7h5.6c.8 0 1.4.6 1.4 1.4v6.5c0 .8-.6 1.4-1.4 1.4H3.9c-.8 0-1.4-.6-1.4-1.4z"/>
+      <svg x="0" y="0" width="18" height="14.4" viewBox="0 0 18 14.4" overflow="hidden">
+        <g className="sh"><rect className="cb-face" x="5" y="6.6" width="8" height="7" rx=".9"/><path d="M6.9 8.7h4.2"/></g>
+      </svg>
+      <path className="fr" d="M2.5 8.3h13v4.8c0 .8-.6 1.4-1.4 1.4H3.9c-.8 0-1.4-.6-1.4-1.4z" fill="currentColor"/>
+    </svg>
+  ),
+  // the flap folds flat against the top edge, then opens upward
+  mail: () => (
+    <svg className="cbi cbi-mail" viewBox="0 0 18 18" {...CB_STROKE}>
+      <path className="fo" d="M3 4 9 .2 15 4"/>
+      <rect className="cb-face" x="2.5" y="4" width="13" height="10" rx="1.8"/>
+      <path className="fc" d="M3 4.6 9 9.2l6-4.6"/>
+    </svg>
+  ),
+  // a paper plane: hover lifts its nose, only the press sends it off (.cb-fly)
+  send: () => (
+    <svg className="cbi cbi-send" viewBox="0 0 18 18" {...CB_STROKE}>
+      <g className="env">
+        <path className="cb-face" d="M16 2 2 7.9l5.4 2.3L9.8 16z"/>
+        <path d="M16 2 7.4 10.2"/>
+      </g>
+    </svg>
+  ),
+  // a neutral bust: the head lifts, the shoulders square up
+  me: () => (
+    <svg className="cbi cbi-me" viewBox="0 0 18 18" {...CB_STROKE}>
+      <path className="sd" d="M3.6 15c.5-2.6 2.6-4.2 5.4-4.2s4.9 1.6 5.4 4.2"/>
+      <circle className="hd" cx="9" cy="6.4" r="2.9"/>
+    </svg>
+  ),
+  // the roof lifts off the house
+  home: () => (
+    <svg className="cbi cbi-home" viewBox="0 0 18 18" {...CB_STROKE}>
+      <path d="M4.2 8.4V14c0 .3.2.5.5.5h8.6c.3 0 .5-.2.5-.5V8.4"/>
+      <path d="M7.4 14.5v-3.4h3.2v3.4"/>
+      <path className="rf" d="M2.6 9.2 9 3.6l6.4 5.6"/>
+    </svg>
+  ),
+  // the page's corner folds down and a line is written
+  doc: () => (
+    <svg className="cbi cbi-doc" viewBox="0 0 18 18" {...CB_STROKE}>
+      <path d="M10.6 2.5H5.4c-.8 0-1.4.6-1.4 1.4v10.2c0 .8.6 1.4 1.4 1.4h7.2c.8 0 1.4-.6 1.4-1.4V5.9z"/>
+      <path d="M10.6 2.5v3.4H14"/>
+      <path className="ln" d="M6.8 9.2h4.4M6.8 11.8h2.8"/>
+    </svg>
+  ),
+  // the link chain's arrow leaves the box
+  out: () => (
+    <svg className="cbi cbi-out" viewBox="0 0 18 18" {...CB_STROKE}>
+      <path d="M8 3.8H5.2c-.8 0-1.4.6-1.4 1.4v7.6c0 .8.6 1.4 1.4 1.4h7.6c.8 0 1.4-.6 1.4-1.4V10"/>
+      <g className="ar"><path d="M10.5 3.5h4v4M14.3 3.7 8.6 9.4"/></g>
+    </svg>
+  ),
+  // the GitHub mark, turning a little
+  gh: () => (
+    <svg className="cbi cbi-gh" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.34.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+  ),
+  // the cross turns a quarter
+  x: () => (
+    <svg className="cbi cbi-x" viewBox="0 0 18 18" {...CB_STROKE}><path d="M5 5l8 8M13 5l-8 8"/></svg>
+  ),
+};
+
+// <ChipBtn icon="folder" to="/work/">View projects</ChipBtn>
+// to → in-app link · href → plain link · neither → <button>. `ghost` is the outlined one.
+function ChipBtn({ icon = 'out', ghost, to, href, className, children, ...rest }){
+  const cls = 'cb' + (ghost ? ' cb-ghost' : '') + (className ? ' ' + className : '');
+  const Ico = CB_ICONS[icon] || CB_ICONS.out;
+  const inner = (
+    <>
+      <span className="cb-c" aria-hidden="true"/>
+      <span className="cb-i" aria-hidden="true"><Ico/></span>
+      <span className="cb-t">{children}</span>
+    </>
+  );
+  if (to) return <Link to={to} className={cls} {...rest}>{inner}</Link>;
+  if (href) return <a href={href} className={cls} {...rest}>{inner}</a>;
+  return <button type="button" className={cls} {...rest}>{inner}</button>;
+}
+
 window.Icon = Icon;
+window.ChipBtn = ChipBtn;
+window.CB_ICONS = CB_ICONS;

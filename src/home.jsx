@@ -247,11 +247,11 @@ function HeroScene({ ready }){
                   </span>
                 </h1>
                 <div className="hero-ctas">
-                  <Link to="/work/" className="btn btn-ink">View projects <Icon.ArrowUR/></Link>
-                  <a href="#contact" className="btn btn-line"
-                     onClick={e => { e.preventDefault(); scrollToEl(document.getElementById('contact'), -60); }}>
+                  <ChipBtn to="/work/" icon="folder">View projects</ChipBtn>
+                  <ChipBtn href="#contact" icon="mail" ghost
+                           onClick={e => { e.preventDefault(); scrollToEl(document.getElementById('contact'), -60); }}>
                     Get in touch
-                  </a>
+                  </ChipBtn>
                 </div>
               </div>
               <div className="hero-fold">
@@ -265,14 +265,13 @@ function HeroScene({ ready }){
       {animated ? (
         <div className="veil" ref={veilRef} aria-hidden="false">
           <div className="veil-inner" ref={innerRef}>
-            <span className="veil-eyebrow">Intro</span>
             <p className="veil-text">
               {words.map((o, i) => {
                 const props = { key: i, className: 'wd', ref: el => { wordRefs.current[i] = el; } };
                 return o.em ? <em {...props}>{o.w}{' '}</em> : <span {...props}>{o.w}{' '}</span>;
               })}
             </p>
-            <div className="veil-foot" ref={footRef}>
+            <div className="veil-foot on-accent" ref={footRef}>
               <IntroCta/>
             </div>
           </div>
@@ -280,9 +279,8 @@ function HeroScene({ ready }){
       ) : (
         <section className="intro-static">
           <div className="shell veil-inner">
-            <span className="veil-eyebrow">Intro</span>
             <p className="veil-text">{emphasise(P.tagline || '')}</p>
-            <div className="veil-foot on"><IntroCta/></div>
+            <div className="veil-foot on-accent on"><IntroCta/></div>
           </div>
         </section>
       )}
@@ -295,15 +293,7 @@ function HeroScene({ ready }){
    idea, so it is also the best place to send people to the long version of
    the story. The link is a real button, not a footnote. */
 function IntroCta(){
-  return (
-    <>
-      <p className="veil-cta-note">{COPY('introCta', 'The rest of the story — the path, the toolkit, the person.')}</p>
-      <Link to="/about/" className="veil-cta">
-        <span>About me</span>
-        <span className="veil-cta-i" aria-hidden="true"><Icon.ArrowUR/></span>
-      </Link>
-    </>
-  );
+  return <ChipBtn to="/about/" icon="me">About me</ChipBtn>;
 }
 
 /* ── The project folder ────────────────────────────────────────────────────
