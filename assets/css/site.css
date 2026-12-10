@@ -59,7 +59,6 @@
   --g-worked:var(--ink-2);
   --g-visited:color-mix(in srgb,var(--ink) 26%,var(--g-land));
   --g-vinyl:#101014; --g-groove:#1A1A1F;
-  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .15 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --lift:0 1px 0 rgba(16,16,20,.04), 0 26px 50px -30px rgba(16,16,20,.34);
 
   --f-display:'Archivo','Helvetica Neue',Arial,sans-serif;
@@ -120,7 +119,6 @@ html[data-theme="dark"]{
   --g-visited:color-mix(in srgb,var(--ink) 34%,#1F1F25);
   --g-studied:color-mix(in srgb,var(--accent) 50%,var(--paper-2));
   --g-vinyl:#050507; --g-groove:#24242B;
-  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --lift:0 1px 0 rgba(255,255,255,.03), 0 26px 50px -30px rgba(0,0,0,.85);
 
   color-scheme:dark;
@@ -139,7 +137,6 @@ html,body{margin:0;padding:0}
 body{
   min-height:100vh;
   background-color:var(--paper);
-  background-image:var(--grain);
   color:var(--ink);
   font-family:var(--f-display);
   font-size:17px;
@@ -1404,7 +1401,7 @@ html[data-theme="dark"] .ab-sel::before{background:color-mix(in srgb,var(--accen
 .ab-lg b{font:500 12.5px/1 var(--f-mono);letter-spacing:.04em;color:var(--ink)}
 
 /* the Mac desk (computers). The wallpaper is the page's own paper. */
-.dk{position:relative;border:1px solid var(--rule);border-radius:22px;overflow:hidden;background:var(--paper-2) var(--grain);min-height:760px;display:flex;flex-direction:column}
+.dk{position:relative;border:1px solid var(--rule);border-radius:22px;overflow:hidden;background:var(--paper-2);min-height:760px;display:flex;flex-direction:column}
 .dk-body{position:relative;flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:24px;align-items:center;padding:34px 40px 150px}
 .dk-scatter{position:relative;align-self:stretch;min-height:520px}
 .dk-me{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:190px;text-align:center;pointer-events:none}
@@ -1513,7 +1510,7 @@ html[data-theme="dark"] .dk-dock{background:rgba(44,44,50,.55);box-shadow:inset 
 .ip::before{content:"";position:absolute;inset:4px;border-radius:52px;background:var(--b);z-index:0}
 .ip-screen{--sys:-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;position:relative;z-index:1;container-type:inline-size;
   display:flex;flex-direction:column;min-height:calc((100cqw - 18px) * 2.13);border-radius:47px;overflow:hidden;
-  background:var(--paper-2) var(--grain);color:var(--ink);font-family:var(--sys)}
+  background:var(--paper-2);color:var(--ink);font-family:var(--sys)}
 .ip-status{position:relative;display:flex;align-items:center;justify-content:space-between;height:15cqw;padding:0 8cqw 0 9cqw;flex:none}
 .ip-time{font-size:4.6cqw;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 .ip-island{position:absolute;left:50%;top:3.2cqw;width:31cqw;height:9cqw;margin-left:-15.5cqw;border-radius:999px;background:#000}
@@ -1753,7 +1750,7 @@ html[data-theme="dark"] .dk.in-mac .dk-dock{background:linear-gradient(180deg,rg
 .ip.is-open .ip-pad .shk{transform:translate(-2px,-1.6px) rotate(-22deg)}
 @keyframes ip-spin{to{transform:rotate(360deg)}}
 .ip-lock{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;padding-top:19cqw;
-  background:var(--paper-2) var(--grain);color:var(--ink);transition:transform .6s var(--ease-expo),opacity .45s ease}
+  background:var(--paper-2);color:var(--ink);transition:transform .6s var(--ease-expo),opacity .45s ease}
 .ip.is-lockable .ip-status{z-index:3}
 .ip.is-lockable.is-locked{cursor:pointer}
 .ip-lock-date{font-size:4.4cqw;font-weight:600;opacity:.75}
