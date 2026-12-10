@@ -432,9 +432,14 @@ function fly(update, from, findTo){
   // move: the copy starts with the picture at that same zoom, so the first
   // frame of the flight is exactly the card you clicked.
   const pic = from.querySelector('img,svg');
-  const zoom = pic ? (pic.getBoundingClientRect().width / a.width) || 1 : 1;
+  const pr = pic ? pic.getBoundingClientRect() : null;
+  const zoom = pr ? (pr.width / a.width) || 1 : 1;
+  const ox = pr ? (pr.left + pr.width / 2 - (a.left + a.width / 2)) / k : 0;   // the hover drift, in the copy's own pixels
+  const oy = pr ? (pr.top + pr.height / 2 - (a.top + a.height / 2)) / k : 0;
+  const picStart = 'translate(' + ox + 'px,' + oy + 'px) scale(' + zoom + ')';
+  const moved = zoom > 1.001 || Math.abs(ox) + Math.abs(oy) > .5;
   const copyPic = copy.querySelector('img,svg');
-  if (copyPic && zoom > 1.001) copyPic.style.transform = 'scale(' + zoom + ')';
+  if (copyPic && moved) copyPic.style.transform = picStart;
   copy.style.cssText = 'left:' + (a.left + a.width / 2 - w / 2) + 'px;top:' + (a.top + a.height / 2 - h / 2) + 'px;'
     + 'width:' + w + 'px;height:' + h + 'px;border-radius:0;transform:scale(' + k + ');'
     + 'clip-path:inset(0 round ' + (radius / k) + 'px)';
@@ -482,7 +487,7 @@ function fly(update, from, findTo){
     // copy also has a deadline: it can never be left lying over the page.
     const land = () => { copy.remove(); flying = false; };
     copy.animate({ transform: [start, end] }, { duration: FLIGHT, easing: FLIGHT_EASE, fill: 'forwards' });
-    if (copyPic && zoom > 1.001) copyPic.animate({ transform: ['scale(' + zoom + ')', 'none'] }, { duration: FLIGHT, easing: FLIGHT_EASE, fill: 'forwards' });
+    if (copyPic && moved) copyPic.animate({ transform: [picStart, 'none'] }, { duration: FLIGHT, easing: FLIGHT_EASE, fill: 'forwards' });
     copy.animate({ opacity: [1, 1, 0], offset: [0, .55, 1] }, { duration: FLIGHT, fill: 'forwards' })
       .finished.catch(() => {}).then(land);
     setTimeout(land, FLIGHT + 300);
@@ -630,12 +635,28 @@ const CARD_SIZES = {
   lg: '(max-width:720px) calc(100vw - 2 * clamp(24px,4.6vw,48px)), (max-width:1360px) 46vw, 610px',
   sm: '(max-width:560px) calc(100vw - 2 * clamp(24px,4.6vw,48px)), (max-width:980px) 46vw, 400px',
 };
+// On hover the picture leans a few pixels towards the pointer, inside the
+// margin the closed-in frame leaves it. The values only move a transform,
+// and the transition smooths them into a slow, weighted drift.
+function cardLook(e){
+  if (e.pointerType !== 'mouse') return;
+  const m = e.currentTarget.querySelector('.pcard-media'); if (!m) return;
+  const r = m.getBoundingClientRect();
+  const x = clamp((e.clientX - r.left) / r.width * 2 - 1, -1, 1);
+  const y = clamp((e.clientY - r.top) / r.height * 2 - 1, -1, 1);
+  m.style.setProperty('--mx', (-x).toFixed(3)); m.style.setProperty('--my', (-y).toFixed(3));
+}
+function cardRest(e){
+  const m = e.currentTarget.querySelector('.pcard-media'); if (!m) return;
+  m.style.setProperty('--mx', 0); m.style.setProperty('--my', 0);
+}
 function ProjectCard({ p, size, delay, flag, eager }){
   const [main, dashSub] = splitTitle(p);
   const small = size === 'sm';
   const sub = dashSub || (small ? p.cat : p.cat + ' · ' + projDateLabel(p));
   return (
-    <Link to={projectPath(p.id)} grow className={'pcard' + (small ? ' sm' : '')} aria-label={p.title}>
+    <Link to={projectPath(p.id)} grow className={'pcard' + (small ? ' sm' : '')} aria-label={p.title}
+          onPointerMove={cardLook} onPointerLeave={cardRest}>
       <div className="pcard-media rv rv-media" style={{ '--d': (delay || 0) + 's' }}>
         <CoverArt cover={p.cover} title={p.title} eager={eager} sizes={small ? CARD_SIZES.sm : CARD_SIZES.lg}/>
       </div>
