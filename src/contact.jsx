@@ -309,6 +309,9 @@ function sendLetter({ wrap, form, send, dot, data, sent }){
   return { done, stop(){ alive = false; cleanup(); } };
 }
 
+// the open envelope of the chip buttons (icons.jsx): hover seals it, Send sends it
+const SendIco = () => window.CB_ICONS.send();
+
 function ContactBlock({ page }){
   const P = PROFILE();
   const [topic, setTopic]     = useState('Internship');
@@ -417,7 +420,6 @@ function ContactBlock({ page }){
       <div className="shell">
         <div className="contact-grid">
           <div className="contact-l">
-            <span className="eyebrow rv rv-fade">Get in touch</span>
             <div ref={titleRef}>
               <Words as={page ? 'h1' : 'h2'} className="contact-title" text="Let's talk" dot
                      dotId={page ? undefined : 'contact-dot'} dotRef={dotRef} dotKids={typingDots}/>
@@ -482,11 +484,14 @@ function ContactBlock({ page }){
                         value={msg} onChange={e => { setMsg(e.target.value); setTried(false); }}/>
               <div className="c-foot">
                 <span className={'count' + (msg.length > 520 ? ' near' : '')}>{msg.length} / 600</span>
-                <button type="submit" ref={sendRef} className={'send' + (sent ? ' sent' : canSend ? ' ready' : '')}
+                <button type="submit" ref={sendRef}
+                        className={'cb send' + (sent ? ' sent' : canSend ? ' ready' : '') + (sending || sent ? ' cb-fly' : '')}
                         disabled={sent || sending}
                         aria-disabled={!canSend && !sent ? 'true' : undefined}>
-                  <span className="send-label" key={sent ? 'sent' : sending ? 'sending' : 'send'}>
-                    {sent ? <><Icon.Check className="draw"/> Sent — talk soon</> : sending ? 'Sending…' : <>Send <Icon.ArrowUR/></>}
+                  <span className="cb-c" aria-hidden="true"/>
+                  <span className="cb-i" aria-hidden="true">{sent ? <Icon.Check className="draw"/> : <SendIco/>}</span>
+                  <span className="cb-t send-label" key={sent ? 'sent' : sending ? 'sending' : 'send'}>
+                    {sent ? 'Sent, talk soon' : sending ? 'Sending…' : 'Send'}
                   </span>
                 </button>
               </div>
@@ -496,7 +501,7 @@ function ContactBlock({ page }){
               <p className="form-err" role="alert">Something went wrong — email me directly at {P.email}.</p>
             ) : (
               <p className={'form-note' + (hint ? ' is-hint' : '')} role="status">
-                {hint || 'No newsletter, no forwarding. Just me reading it.'}
+                {hint || ''}
               </p>
             )}
           </form>
