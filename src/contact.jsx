@@ -469,10 +469,13 @@ function ContactBlock({ page }){
             <div className="compose">
               <label className="c-from">
                 <span className="f-k">From</span>
-                <input className="c-in" type="email" name="email" required placeholder="you@somewhere.com"
+                {/* type="text" + inputMode="email", spell checking left on: macOS text
+                    replacements (e.g. "@@" → your address) only run in fields the system
+                    may check, and Safari skips them in type="email" / spellcheck="false". */}
+                <input className="c-in" type="text" inputMode="email" name="email" required placeholder="you@somewhere.com"
                        aria-label="Your email"
-                       ref={emailRef} autoComplete="email" autoCapitalize="none" autoCorrect="off"
-                       spellCheck={false} enterKeyHint="next" aria-invalid={badEmail || undefined}
+                       ref={emailRef} autoComplete="email" autoCapitalize="none"
+                       enterKeyHint="next" aria-invalid={badEmail || undefined}
                        value={email} onChange={e => { setEmail(e.target.value); setTried(false); }}
                        onBlur={() => setLeft(!!email)}
                        onKeyDown={e => {
