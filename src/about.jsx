@@ -73,10 +73,37 @@ function AboutOpener(){
     }
     return steps[steps.length - 1][1];
   }
+  // On a phone a flick of the thumb carries the page through the whole
+  // opener in two or three frames, so lines tied to the scroll position jump
+  // from narrow to wide at once. There the type chases the scroll instead: it
+  // closes most of the gap in about a fifth of a second, frame after frame,
+  // and a flick reads as a quick but continuous motion. A mouse or trackpad
+  // already scrolls smoothly, so there the type follows the page exactly.
+  const chase = useRef({ p: -1, raf: 0, t: 0 });
+  const coarse = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+  function target(){
+    const scene = sceneRef.current, stage = stageRef.current; if (!scene || !stage) return 1;
+    // the stage (100svh) and not innerHeight, which jumps as Safari's bars slide
+    const run = scene.offsetHeight - stage.clientHeight;
+    return (still || run <= 0) ? 1 : clamp(-scene.getBoundingClientRect().top / run, 0, 1);
+  }
   function frame(){
-    const scene = sceneRef.current; if (!scene) return;
-    const run = scene.offsetHeight - window.innerHeight;
-    const p = (still || run <= 0) ? 1 : clamp(-scene.getBoundingClientRect().top / run, 0, 1);
+    const goal = target(), c = chase.current;
+    if (!coarse || c.p < 0){ c.p = goal; paint(goal); return; }
+    if (c.raf) return;
+    c.t = performance.now();
+    const step = now => {
+      const dt = Math.min(64, now - c.t); c.t = now;
+      const g = target();
+      c.p += (g - c.p) * (1 - Math.exp(-dt / 75));
+      if (Math.abs(g - c.p) < .0004) c.p = g;
+      paint(c.p);
+      c.raf = c.p === g ? 0 : requestAnimationFrame(step);
+    };
+    c.raf = requestAnimationFrame(step);
+  }
+  useEffect(() => () => { if (chase.current.raf) cancelAnimationFrame(chase.current.raf); }, []);
+  function paint(p){
     const seg = (a, b) => clamp((p - a) / (b - a), 0, 1);
     const t = [easeIO(seg(0, .42)), easeIO(seg(.08, .5)), easeIO(seg(.42, .68))];
     lineRefs.current.forEach((el, i) => {
