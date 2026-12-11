@@ -650,6 +650,18 @@ function cardRest(e){
   const m = e.currentTarget.querySelector('.pcard-media'); if (!m) return;
   m.style.setProperty('--mx', 0); m.style.setProperty('--my', 0);
 }
+// The pill on the projects made with Claude Code: the Claude spark, then one
+// line of text. On a card's hover the spark turns a fifth of a turn (eleven
+// arms, so it lands looking almost the same) and the pill opens a hair.
+function BuiltWithClaude(){
+  return (
+    <span className="bwc">
+      <i className="bwc-spark" aria-hidden="true"/>
+      <span>Built with <b>Claude</b></span>
+    </span>
+  );
+}
+
 function ProjectCard({ p, size, delay, flag, eager }){
   const [main, dashSub] = splitTitle(p);
   const small = size === 'sm';
@@ -659,12 +671,19 @@ function ProjectCard({ p, size, delay, flag, eager }){
           onPointerMove={cardLook} onPointerLeave={cardRest}>
       <div className="pcard-media rv rv-media" style={{ '--d': (delay || 0) + 's' }}>
         <CoverArt cover={p.cover} title={p.title} eager={eager} sizes={small ? CARD_SIZES.sm : CARD_SIZES.lg}/>
+        {p.builtWithClaude ? <BuiltWithClaude/> : null}
       </div>
       <div className="pcard-text rv rv-up" style={{ '--d': ((delay || 0) + .08) + 's' }}>
         <div className="pcard-row">
-          <div>
+          <div className="pcard-head">
             <h3 className="pcard-title">{main}</h3>
-            {sub ? <p className="pcard-sub">{sub}</p> : null}
+            {sub && small && p.roll ? (
+              // the Bascule: on hover the subtitle rolls up to a short result
+              <p className="pcard-sub pcard-roll">
+                <span>{sub}</span>
+                <span aria-hidden="true"><b>{p.roll.value}</b>{p.roll.label}</span>
+              </p>
+            ) : sub ? <p className="pcard-sub">{sub}</p> : null}
           </div>
           {small || flag ? (
             <span className="pcard-date">

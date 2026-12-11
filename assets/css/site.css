@@ -658,17 +658,21 @@ html.lenis,html.lenis body{height:auto}
   background:var(--accent);margin-left:.04em;flex:none;
 }
 .hero-ctas{display:flex;gap:10px;flex-wrap:wrap}
+/* one sentence under the name: who, where, what next */
+.hero-pitch{margin:calc(clamp(30px,4.4vh,48px) * -.45) 0 0;max-width:40ch;font-size:clamp(17px,1.65vw,22px);line-height:1.38;letter-spacing:-.012em;color:var(--ink-2);text-wrap:pretty}
+.hero-pitch em{font-style:normal;font-weight:650;color:var(--ink)}
 .hero-fold{position:relative;display:flex;justify-content:center}
 
 /* the hero arrives once the splash has closed into the dot */
 .js .hero .mask-in{transform:translateY(104%)}
 .js .hero.in .mask-in{transform:none;transition:transform 1.1s var(--ease-expo) calc(var(--i,0)*90ms)}
-.js .hero .hero-ctas{opacity:0;transform:translateY(20px)}
+.js .hero .hero-ctas,.js .hero .hero-pitch{opacity:0;transform:translateY(20px)}
 .js .hero.in .hero-ctas{opacity:1;transform:none;transition:opacity .9s ease .5s,transform 1.1s var(--ease-expo) .5s}
+.js .hero.in .hero-pitch{opacity:1;transform:none;transition:opacity .9s ease .4s,transform 1.1s var(--ease-expo) .4s}
 .js .hero .hf{opacity:0;transform:translateY(30px)}
 .js .hero.in .hf{opacity:1;transform:none;transition:opacity .6s ease .35s,transform 1.1s var(--ease-expo) .35s}
 @media (prefers-reduced-motion:reduce){
-  .js .hero .mask-in,.js .hero .hero-ctas,.js .hero .hf{transform:none;opacity:1}
+  .js .hero .mask-in,.js .hero .hero-ctas,.js .hero .hero-pitch,.js .hero .hf{transform:none;opacity:1}
 }
 
 @media (max-width:860px){
@@ -678,7 +682,9 @@ html.lenis,html.lenis body{height:auto}
   .hero-name{order:1;align-items:center;text-align:center;width:100%;margin-top:3.5vh}
   .hero-line{transform-origin:50% 60%;align-self:center}
   .hero-fold{order:2;width:100%}
-  .hero-ctas{order:3;justify-content:center;margin-top:clamp(10px,2.6vh,26px)}
+  .hero-pitch{order:2;margin:0 auto;text-align:center;font-size:15.5px;max-width:34ch}
+  .hero-fold{order:3}
+  .hero-ctas{order:4;justify-content:center;margin-top:clamp(10px,2.6vh,26px)}
 }
 @media (max-width:520px){
   .hero-ctas .cb{height:44px;padding:0 54px 0 18px;font-size:14px}
@@ -834,6 +840,37 @@ html[data-theme="light"] .hf-floor{background:rgba(120,40,0,.22)}
 .pcard.sm .pcard-media{border-radius:14px;--r:14px;aspect-ratio:4/3}
 .pcard.sm .pcard-title{font-size:20px}
 .pcard.sm .pcard-sub{font-size:14.5px;margin-top:5px}
+.pcard-head{flex:1;min-width:0}
+/* Built with Claude: frosted paper over the cover, the Claude spark in its
+   own orange */
+.bwc{position:absolute;left:12px;top:12px;z-index:3;display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 12px 0 8px;border-radius:999px;
+  background:rgba(252,251,248,.84);-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);
+  color:#16151A;font:560 12.5px/1 var(--f-display);letter-spacing:-.005em;white-space:nowrap;pointer-events:none;
+  box-shadow:0 0 0 .5px rgba(20,10,0,.10),inset 0 1px 0 rgba(255,255,255,.75),0 1px 2px rgba(20,10,0,.10),0 8px 18px -8px rgba(20,10,0,.45);
+  transition:padding .5s cubic-bezier(.3,1.3,.5,1)}
+.bwc b{font-weight:720;letter-spacing:-.01em;margin-left:.02em}
+.bwc-spark{width:16px;height:16px;flex:none;display:block;background:#D97757;
+  -webkit-mask:url(/assets/logos/claude.svg) center/contain no-repeat;mask:url(/assets/logos/claude.svg) center/contain no-repeat;
+  transition:transform .9s cubic-bezier(.25,1.4,.4,1)}
+html[data-theme="dark"] .bwc{background:rgba(22,21,26,.72);color:#F5F4F0;box-shadow:0 0 0 .5px rgba(255,255,255,.12),inset 0 1px 0 rgba(255,255,255,.08),0 8px 18px -8px rgba(0,0,0,.6)}
+@media (hover:hover) and (pointer:fine){
+  .pcard:hover .bwc{padding:0 14px 0 9px}
+  .pcard:hover .bwc-spark{transform:rotate(72deg) scale(1.08)}
+}
+@media (prefers-reduced-motion:reduce){ .bwc,.bwc-spark{transition:none} }
+/* The Bascule. The line is exactly one line tall and clips there, so the
+   result waits entirely below it and never peeks. Both lines move by their
+   own height together and cross-fade on the way: same curve both ways. */
+.pcard-roll{--lh:20px;position:relative;height:var(--lh);line-height:var(--lh);overflow:hidden;contain:paint}
+.pcard-roll > span{display:block;height:var(--lh);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  transform:translate3d(0,0,0);transition:transform .62s cubic-bezier(.22,1,.36,1),opacity .42s cubic-bezier(.22,1,.36,1)}
+.pcard-roll > span + span{position:absolute;inset:0 0 auto;transform:translate3d(0,100%,0);opacity:0}
+.pcard-roll b{color:var(--ink);font-weight:700;margin-right:5px;font-variant-numeric:tabular-nums}
+@media (hover:hover) and (pointer:fine){
+  .pcard:hover .pcard-roll > span:first-child,.pcard:focus-visible .pcard-roll > span:first-child{transform:translate3d(0,-100%,0);opacity:0}
+  .pcard:hover .pcard-roll > span + span,.pcard:focus-visible .pcard-roll > span + span{transform:none;opacity:1}
+}
+@media (prefers-reduced-motion:reduce){ .pcard-roll > span{transition:opacity .3s ease} .pcard-roll > span + span{transform:none} }
 @media (prefers-reduced-motion:reduce){
   .pcard-media,.pcard-media img,.pcard-media svg{transition:none!important}
   .pcard .pcard-media :is(img,svg){translate:none}
@@ -1141,6 +1178,17 @@ html[data-theme="dark"] .tf-back{filter:drop-shadow(0 .03em .05em rgba(0,0,0,.45
 .pp-intro-l{display:grid;gap:22px;align-content:start}
 .pp-lead{font-size:clamp(17px,1.5vw,21px);line-height:1.55;color:var(--ink-2);max-width:56ch;text-wrap:pretty}
 .pp-links{display:flex;flex-wrap:wrap;gap:8px}
+/* three key results under the lead, in a row */
+.pp-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:4px 0 0;max-width:640px}
+.pp-kpis div{padding:4px 18px 0;border-left:1px solid var(--rule)}
+.pp-kpis div:first-child{padding-left:0;border-left:0}
+.pp-kpis dt{font-size:clamp(26px,2.6vw,34px);font-weight:800;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.pp-kpis dd{margin:7px 0 0;font-size:13.5px;line-height:1.35;color:var(--ink-2);text-wrap:pretty}
+@media (max-width:700px){
+  .pp-kpis{grid-template-columns:1fr}
+  .pp-kpis div{border-left:0;padding:12px 0;border-top:1px solid var(--rule)}
+  .pp-kpis div:first-child{padding-top:12px}
+}
 
 /* the repo as the landing's folder: same outline, same oranges, same frosted
    front; hover it and the files of the repo fan out (RepoFolder, work.jsx) */
@@ -1982,6 +2030,22 @@ html[data-theme="dark"] .dk.in-mac .dk-dock{background:linear-gradient(180deg,rg
 
 /* section spacing on About */
 .ab-sec{padding:clamp(70px,9vw,130px) 0 0}
+/* Toolbox: the site's tabs, then one row of tools. A tab lights its tools in
+   ink and lets the rest fade back. */
+.ab-tools-tabs{margin-top:clamp(26px,3vw,38px);flex-wrap:wrap}
+.ab-tools-row{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 0;padding:0;list-style:none}
+.ab-tools-row li{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 15px 0 7px;border-radius:999px;
+  font-family:var(--f-display);font-size:14px;font-weight:550;white-space:nowrap;color:var(--ink-2);background:var(--paper-2);
+  box-shadow:inset 0 0 0 1px var(--rule);
+  transition:opacity .35s ease,transform .35s cubic-bezier(.3,1.3,.5,1),box-shadow .3s ease,background .3s ease,color .3s ease}
+.ab-tools-row i{width:25px;height:25px;border-radius:50%;display:grid;place-items:center;flex:none;
+  font:700 10px/1 var(--f-mono);font-style:normal;letter-spacing:-.02em}
+.ab-tools-row i.ab-tool-cl{background:#D97757}
+.ab-tools-row i.ab-tool-cl::before{content:'';width:62%;height:62%;background:#fff;
+  -webkit-mask:url(/assets/logos/claude.svg) center/contain no-repeat;mask:url(/assets/logos/claude.svg) center/contain no-repeat}
+.ab-tools-row li.off{opacity:.22;transform:scale(.96)}
+.ab-tools-row li.on{background:var(--ink);color:var(--paper);box-shadow:none}
+@media (prefers-reduced-motion:reduce){ .ab-tools-row li{transition:opacity .2s ease} .ab-tools-row li.off{transform:none} }
 
 /* ─── 16 · World page ──────────────────────────────────────────────
    A globe, drawn like the rest of the charter: paper, one ink, one orange.

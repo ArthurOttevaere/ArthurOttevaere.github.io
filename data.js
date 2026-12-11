@@ -43,6 +43,9 @@
      // IMAGE URL:      "https://…"  or  "/assets/cover.jpg"  (any image path also works)
      github:   "#",
      featured: false,                // true for exactly ONE project to pin at top
+     field:    "Machine learning",   // the /work/ tab: one of `fields` (end of this file)
+     roll:     { value: "74%", label: "accuracy, up from 49%" },  // OPTIONAL — the result a card rolls to on hover
+     builtWithClaude: false,         // OPTIONAL — the "Built with Claude" pill on the card
 
      // ── Optional — for the project page ───────────────────────────────
 
@@ -54,9 +57,8 @@
        { label: "Report", url: "https://…" },
      ],
 
-     // Big numbers. NOT displayed in the current design — the giant-number
-     // band was dropped on purpose. The values are kept here (harmless) in
-     // case they ever come back somewhere quieter.
+     // Key results: the first three sit in a row under the lead on the
+     // project page. Keep the labels short, they wrap under a big number.
      metrics: [
        { value: "900+", label: "reviews scraped" },
        { value: "6",    label: "models compared" },
@@ -132,6 +134,8 @@ window.PORTFOLIO_DATA = {
                      to touch, and nothing shows while it stays null. */
     role:      "Business Engineering — Analytics",
     heroNote:  "Master's student turning messy data into things you can act on.",
+    // the line under the name on the home page; *stars* make a phrase stand out
+    pitch:     "*Business Analytics student* at UCLouvain, on exchange at RSM Rotterdam. *Data consultant intern at Easi* from February 2027.",
     heroPhoto: null,
 
     /* About — small status line under your name/location. Leave "" to hide
@@ -233,8 +237,9 @@ window.PORTFOLIO_DATA = {
         about: ["14-week BI and data consulting internship", "Healthcare, construction & industry clients"] },
     ],
 
-    /* About — skill tags (flat list, kept for the command palette etc.) */
-    tools: ["Python", "R", "SQL", "PowerBI", "Excel", "Canva", "Notion", "Git"],
+    /* About — the tools I work with, in the order the Toolbox shows them
+       (the groups live in `toolbox`, near the end of this file) */
+    tools: ["Python", "R", "SQL", "pandas", "scikit-learn", "Xpress Mosel", "Excel", "Power BI", "Orange Data Mining", "Canva", "GitHub", "Claude Code", "Notion", "LaTeX"],
 
     /* About — the toolkit, shown as the dock of the Mac desk (and as the apps
        of the iPhone home screen on phones). Groups are split by a separator.
@@ -419,6 +424,9 @@ window.PORTFOLIO_DATA = {
   projects: [
     {
       id:       "f1",
+      field:    "Machine learning",          // the tab it sits under on /work/
+      roll:     { value: "Top 10", label: "predicted per Grand Prix" },   // the result a card rolls to on hover
+      builtWithClaude: true,       // the "Built with Claude" pill on its card
       title:    "F1 Duel — Prediction Game & Race Predictor",
       cat:      "Personal",
       year:     "2026",
@@ -507,6 +515,8 @@ window.PORTFOLIO_DATA = {
     },
     {
       id:       "dash",
+      field:    "Data & BI",          // the tab it sits under on /work/
+      roll:     { value: "−8%", label: "margin leak in a best-seller" },   // the result a card rolls to on hover
       title:    "Business Data Cleaning & Dashboard",
       cat:      "Academic",
       year:     "2025",
@@ -620,6 +630,8 @@ window.PORTFOLIO_DATA = {
     },
     {
       id:       "netflix",
+      field:    "Data & BI",          // the tab it sits under on /work/
+      roll:     { value: "12", label: "themes, unsupervised" },   // the result a card rolls to on hover
       title:    "Web Mining: Cinema Reviews Analysis",
       cat:      "Academic",
       year:     "2026",
@@ -746,6 +758,8 @@ window.PORTFOLIO_DATA = {
     },
     {
       id:       "layoffs",
+      field:    "Machine learning",          // the tab it sits under on /work/
+      roll:     { value: "74%", label: "accuracy, up from 49%" },   // the result a card rolls to on hover
       title:    "HR Predictive Analytics",
       cat:      "Academic",
       year:     "2026",
@@ -877,6 +891,8 @@ window.PORTFOLIO_DATA = {
     },
     {
       id:       "coding_project",
+      field:    "Tools & builds",          // the tab it sits under on /work/
+      roll:     { value: "1,005", label: "student records managed" },   // the result a card rolls to on hover
       title:    "Student Registration Management System",
       cat:      "Academic",
       year:     "2024",
@@ -983,6 +999,8 @@ window.PORTFOLIO_DATA = {
     },
     {
       id:       "vat_verification",
+      field:    "Tools & builds",          // the tab it sits under on /work/
+      roll:     { value: "0", label: "API keys needed" },   // the result a card rolls to on hover
       title:    "VAT Number Verification System",
       cat:      "Personal",
       year:     "2025",
@@ -1072,6 +1090,8 @@ window.PORTFOLIO_DATA = {
     },
     {
       id:       "recommender_system",
+      field:    "Machine learning",          // the tab it sits under on /work/
+      roll:     { value: "6", label: "models benchmarked" },   // the result a card rolls to on hover
       title:    "Movix — Movie Recommender System",
       cat:      "Academic",
       year:     "2026",
@@ -1197,6 +1217,8 @@ window.PORTFOLIO_DATA = {
     },
     {
       id:       "quantitative_decision_making",
+      field:    "Optimisation",          // the tab it sits under on /work/
+      roll:     { value: "704×", label: "return on the hedge" },   // the result a card rolls to on hover
       title:    "Multi-commodity Logistics Network",
       cat:      "Academic",
       year:     "2026",
@@ -1294,6 +1316,8 @@ window.PORTFOLIO_DATA = {
     },
     {
       id:       "ai_gesture_recognition",
+      field:    "Machine learning",          // the tab it sits under on /work/
+      roll:     { value: "0.992", label: "accuracy on numerals" },   // the result a card rolls to on hover
       title:    "AI Gesture Recognition",
       cat:      "Academic",
       year:     "2026",
@@ -1414,6 +1438,8 @@ window.PORTFOLIO_DATA = {
     },
     {
       id:       "chwapi",
+      field:    "Optimisation",          // the tab it sits under on /work/
+      roll:     { value: "10", label: "changes, most of the gain" },   // the result a card rolls to on hover
       title:    "Surgical Scheduling Optimization",
       short:    "Surgical",         // the name on its sheet in the home folder
       cat:      "Academic",
@@ -1545,6 +1571,97 @@ window.PORTFOLIO_DATA = {
         { name: "Decision framing",    note: "Reporting a trade-off curve and an equilibrium point instead of an optimum management would never have adopted." },
       ],
     },
+    {
+      id:       "global_net",
+      title:    "Margin & Substitutes",
+      short:    "Global Net",
+      cat:      "Internship",
+      field:    "Data & BI",
+      year:     "2025",
+      date:     "2025-02",
+      summary:  "A distributor lives on thousands of references, and not all of them earn their place on the shelf. I read the catalogue through margin and stock rotation, then built an Excel tool that points each weak reference to a higher-margin substitute.",
+      tags:     ["Excel"],
+      role:     "Intern",
+      cover:    "/assets/images/global-net.webp",
+      github:   "",
+      subtitle: "Business internship · Global Net Belgium, a Bunzl company",
+      context:  "Business internship · Global Net (Bunzl), Tournai",
+      sections: [
+        { title: "The context", body: [
+            "Global Net Belgium distributes packaging and hygiene supplies to businesses, and is part of the Bunzl group. A catalogue like that runs to thousands of references, and every one of them ties up shelf space, stock and attention.",
+            "The question was simple to ask and slow to answer by hand: which references actually pay for their place, and what should the sales team offer instead of the ones that don't?",
+        ]},
+        { title: "What I did", body: [
+            { list: [
+              "Mapped margin and stock rotation across the catalogue, reference by reference.",
+              "Flagged the references that sell slowly, earn little, or both.",
+              "Built an Excel tool that proposes a higher-margin substitute for each weak reference, so the sales team can suggest the swap to a customer.",
+            ]},
+        ]},
+        { title: "What it changed", body: [
+            "The tool turned a catalogue review into something the sales team could act on: for a given reference, a better-earning equivalent to put forward. It was my first look at how much of a company's margin is decided one product line at a time.",
+        ]},
+      ],
+      skills: [
+        { name: "Excel", note: "The whole analysis and the substitute finder, built for people who live in Excel." },
+        { name: "Margin analysis", note: "Reading a catalogue through margin and rotation together, not one at a time." },
+        { name: "Working with a sales team", note: "Shaping the output around the question a salesperson actually asks." },
+      ],
+    },
+    {
+      id:       "portfolio",
+      title:    "This portfolio",
+      short:    "This portfolio",
+      cat:      "Personal",
+      field:    "Tools & builds",
+      roll:     { value: "20", label: "design labs, side by side" },
+      builtWithClaude: true,
+      year:     "2026",
+      date:     "2026-04",
+      summary:  "The site you are on, designed and built with Claude Code. I set the brief, compared variants side by side, kept what worked and threw away the rest, one lab at a time.",
+      tags:     ["React", "JavaScript", "Claude Code", "GitHub"],
+      role:     "Solo — design & build, with Claude Code",
+      cover:    "/assets/images/portfolio.jpg",
+      github:   "https://github.com/ArthurOttevaere/ArthurOttevaere.github.io",
+      metrics: [
+        { value: "20", label: "design labs, variants side by side" },
+        { value: "0",  label: "templates or page builders" },
+        { value: "1",  label: "person deciding what ships" },
+      ],
+      sections: [
+        { title: "Why build it this way", body: [
+            "I think working well with AI is becoming a skill in its own right, next to Python or Excel. This site is where I practise it: Claude Code writes most of the code, and every decision about what the site should be stays mine.",
+        ]},
+        { title: "The method", body: [
+            { list: [
+              "Brief: I write what a page must do, and what it must not look like.",
+              "Lab: Claude builds three or four variants side by side, on the real site, with its real styles.",
+              "Pick: I choose, push back, and iterate until it is right.",
+              "Ship: tested in the browser, then merged and pushed.",
+            ]},
+            { quote: "The AI proposes. I decide what ships." },
+        ]},
+      ],
+      skills: [
+        { name: "Claude Code", note: "Briefing, reviewing and steering an AI agent through a real codebase." },
+        { name: "Design judgement", note: "Comparing variants side by side and knowing why one is better." },
+        { name: "React", note: "A static React site, bundled once and served from GitHub Pages." },
+      ],
+    },
+  ],
+
+
+  /* ── Projects page — the tabs, in this order. A project sits under the
+     one named in its `field`. ─────────────────────────────────── */
+  fields: ["Optimisation", "Machine learning", "Data & BI", "Tools & builds"],
+
+  /* ── About — the Toolbox section. Tools grouped by what they are for;
+     a tool can sit in several groups. ───────────────────────────── */
+  toolbox: [
+    { label: "Optimisation",     tools: ["Xpress Mosel", "Python", "Excel"] },
+    { label: "Machine learning", tools: ["Python", "R", "scikit-learn", "pandas", "Orange Data Mining", "SQL"] },
+    { label: "Data & BI",        tools: ["Excel", "Power BI", "SQL", "pandas", "Canva"] },
+    { label: "Workflow",         tools: ["GitHub", "Claude Code", "Notion", "LaTeX"] },
   ],
 
   /* ── Home page — the project folder in the hero ─────────────────
