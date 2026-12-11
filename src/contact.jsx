@@ -28,6 +28,9 @@ function useTyping(dotRef, titleRef, onFirst){
 
     const type = (ms) => {
       if (reduce || dot.classList.contains('typing') || dot.classList.contains('busy')) return;
+      // .held: the home page's orange disc is closing onto this dot (home.jsx).
+      // The bubble never opens under it: it waits for the disc to land.
+      if (dot.classList.contains('held')){ later(() => type(ms), 500); return; }
       dot.classList.add('typing');
       later(() => dot.classList.remove('typing'), ms);
     };

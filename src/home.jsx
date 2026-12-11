@@ -215,6 +215,14 @@ function HeroScene({ ready }){
         }
       } else if (show) veil.style.clipPath = 'circle(' + r.toFixed(1) + 'px at ' + cx.toFixed(1) + 'px ' + cy.toFixed(1) + 'px)';
       if (innerRef.current) innerRef.current.style.opacity = textOn.toFixed(3);
+      // While the disc is on screen, or the catch disc is still landing, the
+      // dot of "Let's talk." may not open into its typing bubble (contact.jsx):
+      // the three dots and the disc must never meet.
+      if (fd){
+        const held = show || k > 0;
+        if (held !== fd.classList.contains('held')) fd.classList.toggle('held', held);
+        if (held && fd.classList.contains('typing')) fd.classList.remove('typing');
+      }
       if (fd && Math.abs(k - catchK) > .0005){
         catchK = k;
         fd.style.setProperty('--catch', k.toFixed(4));
