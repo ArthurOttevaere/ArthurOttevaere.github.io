@@ -92,7 +92,8 @@ function HeroScene({ ready }){
         const fw = fold.clientWidth, cs = getComputedStyle(hero);
         let s;
         if (narrow()){
-          const used = nameEl.offsetHeight + 52 + 2 * 30 + 22 + window.innerHeight * .035;
+          const pitch = hero.querySelector('.hero-pitch');
+          const used = nameEl.offsetHeight + (pitch ? pitch.offsetHeight + 16 : 0) + 52 + 2 * 30 + 22 + window.innerHeight * .035;
           const left = hero.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - used;
           s = Math.min(fw * .86 / 424, left / 450, 1);
         } else {
@@ -246,6 +247,7 @@ function HeroScene({ ready }){
                     </span></span>
                   </span>
                 </h1>
+                {P.pitch ? <p className="hero-pitch">{emphasise(P.pitch)}</p> : null}
                 <div className="hero-ctas">
                   <ChipBtn to="/work/" icon="folder">View projects</ChipBtn>
                   <ChipBtn href="#contact" icon="mail" ghost

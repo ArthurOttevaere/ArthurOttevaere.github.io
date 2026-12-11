@@ -102,12 +102,18 @@ function ProjectsTitle({ list, filter }){
 function Projects(){
   const projects = PROJS();
   const rootRef  = useRef(null);
-  const cats = useMemo(() => ['All'].concat(Array.from(new Set(projects.map(p => p.cat)))), [projects]);
+  // Tabs by field (Optimisation, Machine learning…), in the order data.js
+  // gives them; a field with no project yet is left out.
+  const cats = useMemo(() => {
+    const order = (DATA().fields || []).filter(f => projects.some(p => p.field === f));
+    const rest = Array.from(new Set(projects.map(p => p.field).filter(f => f && order.indexOf(f) < 0)));
+    return ['All'].concat(order, rest);
+  }, [projects]);
   const [filter, setFilter] = useState('All');
   const [sort, setSort]     = useState('desc');
 
   const list = useMemo(() => {
-    const l = (filter === 'All' ? projects.slice() : projects.filter(p => p.cat === filter));
+    const l = (filter === 'All' ? projects.slice() : projects.filter(p => p.field === filter));
     l.sort((a, b) => sort === 'desc' ? projDateKey(b) - projDateKey(a) : projDateKey(a) - projDateKey(b));
     // The pinned project leads the default order; asking for oldest first is
     // asking for a date order, so it stops jumping the queue then.
@@ -155,7 +161,7 @@ function Projects(){
     return () => cancelAnimationFrame(id);
   }, []);
 
-  const count = c => c === 'All' ? projects.length : projects.filter(p => p.cat === c).length;
+  const count = c => c === 'All' ? projects.length : projects.filter(p => p.field === c).length;
 
   return (
     <div className="page" ref={rootRef}>
@@ -232,6 +238,11 @@ function ProjectPage({ id }){
         <div className={'pp-intro' + (repo ? ' has-repo' : '')}>
           <div className="pp-intro-l">
             <p className="pp-lead rv rv-up">{p.summary}</p>
+            {(p.metrics || []).length ? (
+              <dl className="pp-kpis rv rv-up" style={{ '--d': '.05s' }}>
+                {p.metrics.slice(0, 3).map((m, i) => <div key={i}><dt>{m.value}</dt><dd>{m.label}</dd></div>)}
+              </dl>
+            ) : null}
             {others.length ? (
               <div className="pp-links rv rv-up" style={{ '--d': '.08s' }}>
                 {others.map((l, i) => <ProjectLink key={i} url={l.url} label={l.label} btn/>)}
@@ -296,7 +307,7 @@ function repoFiles(p){
 }
 function RepoFolder({ url, p }){
   const name = url.replace(/\/+$/, '').split('/').pop();
-  const parts = name.split(/(?<=[-_])/);                  // let a long repo name break after its dashes
+  const parts = name.split(/(?<=[-_])|(?=\.)/);          // let a long repo name break after its dashes, or before a dot
   const lang = (Array.isArray(p.tags) && p.tags[0]) || 'Code';
   const files = repoFiles(p);
   return (
@@ -343,7 +354,9 @@ const TOOL_TINT = {
   'scikit-learn': ['#F7931E', 'sk'], numpy: ['#4D77CF', 'np'], javascript: ['#E8CF1E', 'JS', '#2A2400'],
   fastapi: ['#05998B', 'Fa'], flask: ['#2B2B2B', 'Fl'], 'next.js': ['#111', 'N'], supabase: ['#3ECF8E', 'Sb', '#0B2A1C'],
   openpyxl: ['#1F7A4C', 'xl'], xgboost: ['#1A73E8', 'XG'], lightgbm: ['#2E7D32', 'LG'], nltk: ['#3B5B92', 'nl'],
-  networkx: ['#2C6E91', 'nx'], gephi: ['#5A5A5A', 'Ge'],
+  networkx: ['#2C6E91', 'nx'], gephi: ['#5A5A5A', 'Ge'], xpressmosel: ['#A4262C', 'Xp'], fastf1: ['#E10600', 'F1'],
+  orangedatamining: ['#F28A1C', 'Or', '#2A1500'], github: ['#181717', 'GH'], notion: ['#1F1F1F', 'N'], latex: ['#008080', 'TeX'],
+  react: ['#149ECA', 'Re'], claudecode: ['#D97757', 'Cl'],
 };
 function toolTint(t){
   const k = String(t).toLowerCase().replace(/\s+/g, '');
@@ -868,4 +881,4 @@ function NotFound(){
   );
 }
 
-Object.assign(window, { Projects, ProjectPage, ProjectLink, NotFound });
+Object.assign(window, { Projects, ProjectPage, ProjectLink, NotFound, toolTint });

@@ -5,7 +5,7 @@
 //  and the timeline you travel through.
 // =============================================================================
 
-const { useState, useEffect, useMemo, useRef } = React;
+const { useState, useEffect, useLayoutEffect, useMemo, useRef } = React;
 
 const MONTH = 30.44 * 864e5;
 
@@ -18,6 +18,7 @@ function About(){
       <AboutOpener/>
       <AboutMe narrow={narrow}/>
       <Passions/>
+      <Toolbox/>
       <Timeline narrow={narrow}/>
     </div>
   );
@@ -1213,6 +1214,79 @@ function Passions(){
             ? (picked.note ? <PillNote text={picked.note} href={picked.href}/> : 'No project out of this one yet. Just something I love.')
             : 'The filled ones lead somewhere on the site.'}</p>
         </div>
+      </div>
+    </section>
+  );
+}
+
+/* ── Toolbox ───────────────────────────────────────────────────────────────
+   The tools I actually work with, grouped by what they are for (toolbox in
+   data.js). Built like "What I'm into": a heading, a line, then the site's
+   own tabs. A tab lights its tools in ink and lets the others fade back; a
+   tool can belong to several groups. */
+function Toolbox(){
+  const groups = DATA().toolbox || [];
+  const all = useMemo(() => {
+    const out = [];
+    groups.forEach(g => g.tools.forEach(t => { if (out.indexOf(t) < 0) out.push(t); }));
+    const order = PROFILE().tools || [], at = t => { const i = order.indexOf(t); return i < 0 ? 1e3 : i; };
+    return out.sort((a, b) => at(a) - at(b));
+  }, [groups]);
+  const [tab, setTab] = useState('All');
+  const boxRef = useRef(null), pillRef = useRef(null);
+  useLayoutEffect(() => {
+    const box = boxRef.current, pill = pillRef.current;
+    if (!box || !pill) return;
+    const place = () => {
+      const on = box.querySelector('.filter.on'); if (!on) return;
+      pill.style.width = on.offsetWidth + 'px';
+      pill.style.transform = 'translateX(' + on.offsetLeft + 'px)';
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    box.querySelectorAll('.filter').forEach(el => ro.observe(el));
+    return () => ro.disconnect();
+  }, [tab]);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => { if (pillRef.current) pillRef.current.classList.add('live'); });
+    return () => cancelAnimationFrame(id);
+  }, []);
+  if (!all.length) return null;
+  const cur = groups.find(g => g.label === tab);
+  const keep = cur ? cur.tools : null;
+  const tabs = [{ label: 'All', tools: all }].concat(groups);
+  return (
+    <section className="ab-sec ab-tools">
+      <div className="shell">
+        <header className="sec-head">
+          <div>
+            <Words as="h2" className="sec-title" text="Toolbox" dot/>
+          </div>
+          <p className="ab-pass-note rv rv-fade" style={{ '--d': '.12s' }}>The tools I actually work with. Pick a field.</p>
+        </header>
+        <div className="filters ab-tools-tabs rv rv-up" ref={boxRef}>
+          <span className="filter-pill" ref={pillRef} aria-hidden="true"/>
+          {tabs.map(g => (
+            <button key={g.label} type="button" aria-pressed={tab === g.label}
+                    className={'filter' + (tab === g.label ? ' on' : '')} onClick={() => setTab(g.label)}>
+              {g.label} <span className="n">{g.tools.length}</span>
+            </button>
+          ))}
+        </div>
+        <ul className="ab-tools-row rv rv-up" style={{ '--d': '.06s' }} aria-label={tab === 'All' ? 'All tools' : tab + ' tools'}>
+          {all.map(t => {
+            const on = !!keep && keep.indexOf(t) >= 0, off = !!keep && !on;
+            const [bg, ab, fg] = toolTint(t);
+            return (
+              <li key={t} className={on ? 'on' : off ? 'off' : ''} aria-hidden={off ? 'true' : undefined}>
+                {t === 'Claude Code'
+                  ? <i className="ab-tool-cl" aria-hidden="true"/>
+                  : <i style={{ background: bg, color: fg || '#fff' }} aria-hidden="true">{ab}</i>}
+                {t}
+              </li>
+            );
+          })}
+        </ul>
       </div>
     </section>
   );
