@@ -40,6 +40,11 @@ function AboutOpener(){
   const sceneRef = useRef(null), stageRef = useRef(null), dotRef = useRef(null), footRef = useRef(null);
   const lineRefs = useRef([]);
 
+  // The width axis moves in coarse steps (every new value is a fresh shaping
+  // of a very large line, which a phone cannot do every frame), and a small
+  // scaleX carries the line smoothly from one step to the next. fit() measures
+  // the line at each step so the scale always lands it at its true width.
+  const STEP = 7;
   function fit(){
     const stage = stageRef.current; if (!stage) return;
     const cs = getComputedStyle(stage);
@@ -47,13 +52,26 @@ function AboutOpener(){
     const H = stage.clientHeight;
     lineRefs.current.forEach((el, i) => {
       if (!el) return;
-      const L = OP_LINES[i];
+      const L = OP_LINES[i], lo = Math.min(L.a, L.b), hi = Math.max(L.a, L.b);
+      el.style.transform = i === 2 ? el.style.transform : '';
       el.style.fontSize = '100px';
-      el.style.fontVariationSettings = "'wdth' " + Math.max(L.a, L.b);
-      el._w = null;                       // frame() must write the width again
+      el.style.fontVariationSettings = "'wdth' " + hi;
       const w = el.scrollWidth || 1;
       el.style.fontSize = Math.min(100 * W / w * .985, H * (i === 2 ? .36 : .25)) + 'px';
+      const steps = [];
+      for (let v = lo; v < hi; v += STEP) steps.push(v);
+      steps.push(hi);
+      el._steps = steps.map(v => { el.style.fontVariationSettings = "'wdth' " + v; return [v, el.offsetWidth || 1]; });
+      el._w = null;                       // frame() must write the width again
     });
+  }
+  // the line's true width at any value of the axis, from the measured steps
+  function widthAt(steps, v){
+    for (let k = 1; k < steps.length; k++){
+      const [v0, w0] = steps[k - 1], [v1, w1] = steps[k];
+      if (v <= v1) return w0 + (w1 - w0) * (v - v0) / (v1 - v0 || 1);
+    }
+    return steps[steps.length - 1][1];
   }
   function frame(){
     const scene = sceneRef.current; if (!scene) return;
@@ -61,17 +79,17 @@ function AboutOpener(){
     const p = (still || run <= 0) ? 1 : clamp(-scene.getBoundingClientRect().top / run, 0, 1);
     const seg = (a, b) => clamp((p - a) / (b - a), 0, 1);
     const t = [easeIO(seg(0, .42)), easeIO(seg(.08, .5)), easeIO(seg(.42, .68))];
-    // whole steps of the axis, and only when one changes: every new width is
-    // a fresh shaping of a very large line, so the fewer, the smoother
     lineRefs.current.forEach((el, i) => {
-      if (!el) return;
-      const L = OP_LINES[i], v = Math.round(lerp(L.a, L.b, t[i]));
-      if (el._w === v) return;
-      el._w = v;
-      el.style.fontVariationSettings = "'wdth' " + v;
+      if (!el || !el._steps) return;
+      const L = OP_LINES[i], v = lerp(L.a, L.b, t[i]), steps = el._steps;
+      // the nearest step; at rest (t = 0 or 1) it is exact, so no scale is left
+      let near = steps[0];
+      steps.forEach(st => { if (Math.abs(st[0] - v) < Math.abs(near[0] - v)) near = st; });
+      if (el._w !== near[0]){ el._w = near[0]; el.style.fontVariationSettings = "'wdth' " + near[0]; }
+      const sx = widthAt(steps, v) / near[1];
+      const ty = i === 2 ? ' translateY(' + ((1 - t[2]) * 105).toFixed(2) + '%)' : '';
+      el.style.transform = 'scaleX(' + sx.toFixed(4) + ')' + ty;
     });
-    const me = lineRefs.current[2];
-    if (me) me.style.transform = 'translateY(' + ((1 - t[2]) * 105).toFixed(2) + '%)';
     // the dot lands with a small overshoot, then settles at 1
     const d = seg(.68, .78);
     if (dotRef.current) dotRef.current.style.transform = 'scale(' + (d >= 1 ? 1 : d * 1.18 - Math.max(0, d - .85) * 1.2).toFixed(3) + ')';
