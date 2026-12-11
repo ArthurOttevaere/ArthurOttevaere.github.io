@@ -35,6 +35,7 @@ function HeroScene({ ready }){
   const innerRef = useRef(null);
   const footRef  = useRef(null);
   const discRef  = useRef(null);
+  const discInRef = useRef(null);
   const wordRefs = useRef([]);
   useRunaway(dotRef);                            // five clicks on the dot: see run.jsx
 
@@ -67,9 +68,10 @@ function HeroScene({ ready }){
     // On a phone the disc is not a clip-path: animating one repaints the whole
     // full-screen layer (and its text) on every frame, which an iPhone cannot
     // keep up with, so the page froze for a moment and then jumped. There the
-    // disc is a plain circle the compositor only moves and scales; once it
-    // covers the screen the veil's own orange takes over, and the words show
-    // only while the screen is fully orange, so they never sit on the paper.
+    // disc is a round box the compositor only moves and scales, clipping the
+    // words; the box inside it takes the exact opposite transform, so the
+    // words stay still on the screen and are cut by the edge of the disc,
+    // just as the clip-path cuts them on a computer.
     const DISC_R = 320;                            // half of .veil-disc in the stylesheet
     if (coarse && veilRef.current) veilRef.current.classList.add('is-disc');
     const CATCH_R = 60;                            // half of its size in the stylesheet
@@ -206,11 +208,11 @@ function HeroScene({ ready }){
       veil.style.visibility = show ? 'visible' : 'hidden';
       let textOn = fade;
       if (coarse){
-        const full = show && r >= coverRadius(cx, cy, vw, vh) - 1;
-        veil.classList.toggle('is-full', full);
-        if (show && !full && discRef.current)
-          discRef.current.style.transform = 'translate3d(' + cx.toFixed(1) + 'px,' + cy.toFixed(1) + 'px,0) scale(' + (r / DISC_R).toFixed(4) + ')';
-        if (!full) textOn = 0;                     // hidden too, so it never fades in over paper
+        if (show && discRef.current && discInRef.current){
+          const sc = Math.max(.001, r / DISC_R);
+          discRef.current.style.transform = 'translate3d(' + cx.toFixed(2) + 'px,' + cy.toFixed(2) + 'px,0) scale(' + sc.toFixed(5) + ')';
+          discInRef.current.style.transform = 'translate3d(' + (DISC_R - cx / sc).toFixed(2) + 'px,' + (DISC_R - cy / sc).toFixed(2) + 'px,0) scale(' + (1 / sc).toFixed(5) + ')';
+        }
       } else if (show) veil.style.clipPath = 'circle(' + r.toFixed(1) + 'px at ' + cx.toFixed(1) + 'px ' + cy.toFixed(1) + 'px)';
       if (innerRef.current) innerRef.current.style.opacity = textOn.toFixed(3);
       if (fd && Math.abs(k - catchK) > .0005){
@@ -299,7 +301,9 @@ function HeroScene({ ready }){
 
       {animated ? (
         <div className="veil" ref={veilRef} aria-hidden="false">
-          <span className="veil-disc" ref={discRef} aria-hidden="true"/>
+          {/* on a computer both spans are display:contents; on a phone the
+              disc clips the words and the inner span holds them still */}
+          <span className="veil-disc" ref={discRef}><span className="veil-disc-in" ref={discInRef}>
           <div className="veil-inner" ref={innerRef}>
             <p className="veil-text">
               {words.map((o, i) => {
@@ -311,6 +315,7 @@ function HeroScene({ ready }){
               <IntroCta/>
             </div>
           </div>
+          </span></span>
         </div>
       ) : (
         <section className="intro-static">
