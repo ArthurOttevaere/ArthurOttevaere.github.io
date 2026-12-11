@@ -56,6 +56,13 @@ function HeroScene({ ready }){
     const hover = window.matchMedia('(hover: hover) and (pointer: fine)').matches && !reduceMotion();
     let mx = -1e5, my = -1e5, raf = 0, settled = false, alive = true, named = false;
     let catchK = 0;                                // scale written on the catch disc
+    // On a phone a flick of the thumb carries the page past the whole opening
+    // of the dot in a frame or two, so it jumped from a dot to the full screen.
+    // There the opening (and the words filling in) chase the scroll instead,
+    // closing most of the gap in about a fifth of a second. A mouse or a
+    // trackpad already scrolls smoothly, so there they follow the page exactly.
+    const coarse = window.matchMedia('(pointer: coarse)').matches;
+    let ys = -1, lastT = 0;
     const CATCH_R = 60;                            // half of its size in the stylesheet
     const HANDOFF = 56;                            // px radius where the disc takes over
     const narrow = () => window.innerWidth <= 860;
@@ -136,6 +143,14 @@ function HeroScene({ ready }){
     function frame(){
       raf = 0;
       const vh = window.innerHeight, vw = window.innerWidth, y = window.scrollY;
+      const now = performance.now();
+      if (!coarse || ys < 0) ys = y;
+      else {
+        ys += (y - ys) * (1 - Math.exp(-Math.min(64, now - lastT) / 75));
+        if (Math.abs(y - ys) < .5) ys = y;
+      }
+      lastT = now;
+      if (ys !== y) schedule();                    // keep chasing until it lands
       const G0 = .18 * vh, G1 = .86 * vh, F0 = .95 * vh, F1 = 2.0 * vh;
 
       // the name breathes only while the hero is still the page
@@ -158,11 +173,13 @@ function HeroScene({ ready }){
       const c0 = { x: dr.left + dr.width / 2, y: dr.top + dr.height / 2, r: dr.width / 2 };
 
       let show = false, cx = 0, cy = 0, r = 0, t, fade = 1, k = 0;
-      if (y > G0 && y < G1){                       // the dot opens
-        t = easeIO((y - G0) / (G1 - G0));
-        show = true; cx = c0.x; cy = c0.y;
-        r = lerp(c0.r, coverRadius(cx, cy, vw, vh), t);
-      } else if (y >= G1 && y < S0){               // it holds the screen
+      if (ys < G1 && y < S0){                      // the dot opens (or rests)
+        t = easeIO(clamp((ys - G0) / (G1 - G0), 0, 1));
+        if (ys > G0){
+          show = true; cx = c0.x; cy = c0.y;
+          r = lerp(c0.r, coverRadius(cx, cy, vw, vh), t);
+        }
+      } else if (y < S0){                          // it holds the screen
         show = true; cx = c0.x; cy = c0.y; r = coverRadius(cx, cy, vw, vh);
       } else if (fdr && y >= S0 && y < S1){        // it closes into the next dot
         t = easeIO((y - S0) / (S1 - S0));
@@ -190,7 +207,7 @@ function HeroScene({ ready }){
       if (window.__topAccent) window.__topAccent(show && Math.hypot(cx - vw / 2, cy) < r);
 
       // the intro fills in, word by word
-      const f = clamp((y - F0) / (F1 - F0), 0, 1);
+      const f = clamp((ys - F0) / (F1 - F0), 0, 1);
       const spans = wordRefs.current, spread = 3.4, head = f * (spans.length + spread);
       spans.forEach((s, i) => { if (s) s.style.opacity = (.2 + .8 * clamp((head - i) / spread, 0, 1)).toFixed(3); });
       if (footRef.current) footRef.current.classList.toggle('on', f > .72);
