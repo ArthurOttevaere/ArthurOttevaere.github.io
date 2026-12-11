@@ -57,8 +57,8 @@ function HeroScene({ ready }){
     let mx = -1e5, my = -1e5, raf = 0, settled = false, alive = true, named = false;
     let catchK = 0;                                // scale written on the catch disc
     // On a phone a flick of the thumb carries the page past the whole opening
-    // of the dot in a frame or two, so it jumped from a dot to the full screen.
-    // There the opening (and the words filling in) chase the scroll instead,
+    // (or closing) of the dot in a frame or two, so it jumped between a dot and
+    // the full screen. There the disc and the words chase the scroll instead,
     // closing most of the gap in about a fifth of a second. A mouse or a
     // trackpad already scrolls smoothly, so there they follow the page exactly.
     const coarse = window.matchMedia('(pointer: coarse)').matches;
@@ -167,22 +167,22 @@ function HeroScene({ ready }){
       const S0 = Math.max(F1 + .08 * vh, S1 - .8 * vh);
 
       // Once the hand-off is complete, leave the finished scene alone.
-      if (y >= S1 && settled) return;
-      settled = y >= S1;
+      if (ys >= S1 && settled) return;
+      settled = ys >= S1;
       const dr = dot.getBoundingClientRect();
       const c0 = { x: dr.left + dr.width / 2, y: dr.top + dr.height / 2, r: dr.width / 2 };
 
       let show = false, cx = 0, cy = 0, r = 0, t, fade = 1, k = 0;
-      if (ys < G1 && y < S0){                      // the dot opens (or rests)
-        t = easeIO(clamp((ys - G0) / (G1 - G0), 0, 1));
-        if (ys > G0){
-          show = true; cx = c0.x; cy = c0.y;
-          r = lerp(c0.r, coverRadius(cx, cy, vw, vh), t);
-        }
-      } else if (y < S0){                          // it holds the screen
+      // progress reads the chased scroll (ys); the next dot's position is
+      // its real one, so the disc still lands exactly on it
+      if (ys > G0 && ys < G1){                     // the dot opens
+        t = easeIO((ys - G0) / (G1 - G0));
+        show = true; cx = c0.x; cy = c0.y;
+        r = lerp(c0.r, coverRadius(cx, cy, vw, vh), t);
+      } else if (ys >= G1 && ys < S0){             // it holds the screen
         show = true; cx = c0.x; cy = c0.y; r = coverRadius(cx, cy, vw, vh);
-      } else if (fdr && y >= S0 && y < S1){        // it closes into the next dot
-        t = easeIO((y - S0) / (S1 - S0));
+      } else if (fdr && ys >= S0 && ys < S1){      // it closes into the next dot
+        t = easeIO((ys - S0) / (S1 - S0));
         cx = fdr.left + fdr.width / 2; cy = fdr.top + fdr.height / 2;
         const dotR = Math.max(1, fdr.width / 2);
         r = lerp(coverRadius(cx, cy, vw, vh), dotR, t);
