@@ -34,6 +34,7 @@ function HeroScene({ ready }){
   const veilRef  = useRef(null);
   const innerRef = useRef(null);
   const footRef  = useRef(null);
+  const discRef  = useRef(null);
   const wordRefs = useRef([]);
   useRunaway(dotRef);                            // five clicks on the dot: see run.jsx
 
@@ -63,6 +64,14 @@ function HeroScene({ ready }){
     // trackpad already scrolls smoothly, so there they follow the page exactly.
     const coarse = window.matchMedia('(pointer: coarse)').matches;
     let ys = -1, lastT = 0;
+    // On a phone the disc is not a clip-path: animating one repaints the whole
+    // full-screen layer (and its text) on every frame, which an iPhone cannot
+    // keep up with, so the page froze for a moment and then jumped. There the
+    // disc is a plain circle the compositor only moves and scales; once it
+    // covers the screen the veil's own orange takes over, and the words show
+    // only while the screen is fully orange, so they never sit on the paper.
+    const DISC_R = 320;                            // half of .veil-disc in the stylesheet
+    if (coarse && veilRef.current) veilRef.current.classList.add('is-disc');
     const CATCH_R = 60;                            // half of its size in the stylesheet
     const HANDOFF = 56;                            // px radius where the disc takes over
     const narrow = () => window.innerWidth <= 860;
@@ -195,8 +204,15 @@ function HeroScene({ ready }){
         else k = r / CATCH_R;
       }
       veil.style.visibility = show ? 'visible' : 'hidden';
-      if (show) veil.style.clipPath = 'circle(' + r.toFixed(1) + 'px at ' + cx.toFixed(1) + 'px ' + cy.toFixed(1) + 'px)';
-      if (innerRef.current) innerRef.current.style.opacity = fade.toFixed(3);
+      let textOn = fade;
+      if (coarse){
+        const full = show && r >= coverRadius(cx, cy, vw, vh) - 1;
+        veil.classList.toggle('is-full', full);
+        if (show && !full && discRef.current)
+          discRef.current.style.transform = 'translate3d(' + cx.toFixed(1) + 'px,' + cy.toFixed(1) + 'px,0) scale(' + (r / DISC_R).toFixed(4) + ')';
+        if (!full) textOn = 0;                     // hidden too, so it never fades in over paper
+      } else if (show) veil.style.clipPath = 'circle(' + r.toFixed(1) + 'px at ' + cx.toFixed(1) + 'px ' + cy.toFixed(1) + 'px)';
+      if (innerRef.current) innerRef.current.style.opacity = textOn.toFixed(3);
       if (fd && Math.abs(k - catchK) > .0005){
         catchK = k;
         fd.style.setProperty('--catch', k.toFixed(4));
@@ -283,6 +299,7 @@ function HeroScene({ ready }){
 
       {animated ? (
         <div className="veil" ref={veilRef} aria-hidden="false">
+          <span className="veil-disc" ref={discRef} aria-hidden="true"/>
           <div className="veil-inner" ref={innerRef}>
             <p className="veil-text">
               {words.map((o, i) => {

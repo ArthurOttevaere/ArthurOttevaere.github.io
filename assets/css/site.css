@@ -779,6 +779,16 @@ html[data-theme="light"] .hf-floor{background:rgba(120,40,0,.22)}
   will-change:clip-path;
 }
 .veil-inner{width:100%;max-width:var(--shell);margin:0 auto;padding:0 var(--gutter);display:grid;gap:clamp(22px,3vw,38px)}
+/* Phones: a plain circle the compositor moves and scales (home.jsx), not a
+   clip-path, which repaints the whole layer each frame. It is rasterised once
+   at this size; the veil's own orange takes over once it covers the screen. */
+.veil-disc{display:none}
+.veil.is-disc{background:transparent;will-change:auto}
+.veil.is-disc .veil-disc{display:block;position:absolute;left:0;top:0;width:640px;height:640px;margin:-320px 0 0 -320px;
+  border-radius:50%;background:var(--accent);transform:translate3d(-999px,-999px,0) scale(1);will-change:transform;pointer-events:none}
+.veil.is-disc.is-full{background:var(--accent)}
+.veil.is-disc.is-full .veil-disc{visibility:hidden}
+.veil.is-disc .veil-inner{position:relative;opacity:0;transition:opacity .16s linear}
 .veil-text{
   font-weight:600;font-stretch:92%;font-size:clamp(28px,4.4vw,70px);
   line-height:1.07;letter-spacing:-.028em;max-width:19em;text-wrap:pretty;
