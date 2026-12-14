@@ -7,8 +7,8 @@
 //                   a personal best kept in this browser.
 //   · RunOverlay  — the game full-screen, from anywhere: type "run", the
 //                   Konami code, or window.dispatchEvent(new Event('ao:run')).
-//   · useRunaway  — click the dot of ARTHUR● five times and it leaves for a
-//                   run, then comes back out of breath (home.jsx wires it).
+//   · useRunaway  — click the dot of ARTHUR● five times and it runs along the
+//                   top of its own name and back (home.jsx wires it).
 //  The 404 page embeds the game in attract mode (the dot plays itself).
 // =============================================================================
 
@@ -376,136 +376,302 @@ function RunOverlay(){
 }
 
 /* ── Five clicks and it's gone ─────────────────────────────────────────── */
-// The real dot never moves: the scroll scene measures it every frame. A
-// clone takes its place on its own layer, and only transforms are animated,
-// so the whole escape runs on the compositor.
+/* The dot of ARTHUR● does a shuttle run on its own name: up onto the R, over
+   the tops of the letters (each one gives under it), a skid on the A, a
+   sprint back and one last leap, at the top of which it opens into a pill
+   with its time. The pill closes into the dot, and the dot drops home.
+
+   It only ever crosses the clear space above the name, and the words it says
+   sit on the dot's own orange, so nothing is read through anything else. On a
+   phone there is no room for a pill between the nav and the name: the dot
+   leaps into the nav instead, and the band itself turns orange for a moment.
+
+   The real dot never moves: the scroll scene measures it every frame. A
+   stand-in takes its place. Its whole path is worked out first (parabolas,
+   squash, stretch) and handed over as ONE list of transforms, so there is no
+   seam between two strides and the compositor plays it whatever the page is
+   doing. Lengths are in em of the name, so a phone runs the same race. */
+const LAP_KEY = 'ao-lap-best';
+const LAP_G   = 21.5;                                  // gravity, em/s²
+// where a foot can land on a letter, as a share of its width: the stems of
+// an H or a U, the middle of a T, the point of an A
+const FOOT = { A: .5, H: .13, U: .14, T: .42, R: .42, N: .13, M: .12, L: .14, K: .14 };
+
+/* The path: segments added one after the other, then sampled. A point is the
+   foot of the dot (x, and y upward), its squash q (> 0 flat, < 0 tall), and
+   how much of the stretch along its flight it takes (air). */
+function lapPath(){
+  const segs = []; let T = 0;
+  const add = (d, f) => { segs.push({ a: T, d, f }); T += d; };
+  return {
+    add, now: () => T,
+    at(t){
+      let s = segs[segs.length - 1];
+      for (const q of segs) if (t < q.a + q.d){ s = q; break; }
+      return s.f(clamp((t - s.a) / s.d, 0, 1));
+    },
+    // from → to, rising `h` above the higher of the two
+    leap(p, q, h, way){
+      const top = Math.max(p.y, q.y) + h, up = Math.sqrt(2 * (top - p.y) / LAP_G), dn = Math.sqrt(2 * (top - q.y) / LAP_G), d = up + dn;
+      add(d, u => {
+        const t = u * d, y = t < up ? top - LAP_G * (up - t) ** 2 / 2 : top - LAP_G * (t - up) ** 2 / 2;
+        // beside a letter it goes straight up first, or comes straight down last
+        const k = way === 'up' ? smooth((u - .42) / .58) : u;
+        return { x: lerp(p.x, q.x, k), y, q: 0, air: smooth(u / .16) * smooth((1 - u) / .16) };
+      });
+    },
+  };
+}
+/* One transform per frame, at 60 a second. size(t) is the scale of the dot. */
+function lapFrames(path, em, r, size){
+  const T = path.now(), n = Math.ceil(T * 60), out = [];
+  for (let i = 0; i <= n; i++){
+    const t = T * i / n, p = path.at(t), a = path.at(Math.max(0, t - .008)), b = path.at(Math.min(T, t + .008));
+    const vx = (b.x - a.x) / .016, vy = (b.y - a.y) / .016, v = Math.hypot(vx, vy);
+    const st = Math.min(.2, v * .03) * (p.air || 0), deg = Math.atan2(-vy, vx) * 180 / Math.PI, S = size(t);
+    const sx = S * (1 + (p.q || 0) * .9), sy = S * (1 - (p.q || 0));
+    // the foot stays on the ground whatever the size or the squash
+    const y = -p.y * em + r * (1 - sy);
+    out.push({ transform: `translate(${(p.x * em).toFixed(2)}px,${y.toFixed(2)}px) ` +
+      (st > .004 ? `rotate(${deg.toFixed(1)}deg) scale(${(S * (1 + st)).toFixed(4)},${(S * (1 - st * .8)).toFixed(4)})`
+                 : `rotate(0deg) scale(${sx.toFixed(4)},${sy.toFixed(4)})`) });
+  }
+  return out;
+}
+
 function useRunaway(dotRef){
   useEffectR(() => {
     const dot = dotRef.current;
     if (!dot) return;
-    let n = 0, resetT = 0, busy = false;
+    let n = 0, resetT = 0, stop = null;               // stop: ends the run in progress, at once
 
-    const anim = (el, frames, opt) => el.animate(frames, { fill: 'forwards', ...opt }).finished.catch(() => {});
-    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    function escape(){
+      const hero = dot.closest('.hero'), name = dot.closest('.hero-name');
+      const letters = Array.from(dot.closest('.hero-line').querySelectorAll('.v'));
+      const still = reduceMotion();
+      const startY = window.scrollY, made = [], anims = [];
+      let alive = true, away = null;
+      const el = (tag, cls, parent) => { const e = document.createElement(tag); e.className = cls; (parent || document.body).appendChild(e); if (!parent) made.push(e); return e; };
+      const play = (e, frames, opt) => { const a = e.animate(frames, { fill: 'both', easing: 'linear', ...opt }); anims.push(a); return a.finished; };
 
-    async function escape(){
-      busy = true;
-      const r  = dot.getBoundingClientRect();
-      const vw = window.innerWidth;
-      const d  = r.width;
-      const startY = window.scrollY;
+      // the name stops breathing under the cursor: the track has to hold still
+      hero.classList.add('is-track');
+      window.dispatchEvent(new Event('ao:track'));
 
-      const run  = document.createElement('div');  run.className = 'runaway';
-      const body = document.createElement('div');  body.className = 'runaway-b';
-      run.appendChild(body);
-      run.style.cssText = `left:${r.left}px;top:${r.top}px;width:${d}px;height:${d}px`;
-      const cap = document.createElement('div');   cap.className = 'runaway-cap tag';
-      cap.style.left = clamp(r.left + d / 2 - 90, 12, vw - 232) + 'px';
-      cap.style.bottom = (window.innerHeight - r.top + Math.max(24, d * 1.7)) + 'px';   // grows upward, never over the dot
-      document.body.append(run, cap);
-      dot.style.visibility = 'hidden';
+      const d = dot.offsetWidth, r = d / 2, em = parseFloat(getComputedStyle(name).fontSize);
+      const R = dot.getBoundingClientRect(), hx = R.left + r, foot = R.top + d;
+      const vw = document.documentElement.clientWidth;
 
-      let aborted = false;
-      const onScroll = () => { if (Math.abs(window.scrollY - startY) > 30) aborted = true; };
-      window.addEventListener('scroll', onScroll, { passive: true });
-      const done = () => {
+      const end = () => {
+        if (!alive) return;
+        alive = false; stop = null;
         window.removeEventListener('scroll', onScroll);
+        window.removeEventListener('resize', quit);
+        document.removeEventListener('pointerdown', away);
+        hero.classList.remove('is-track');
         dot.style.visibility = '';
-        run.remove(); cap.remove(); busy = false;
+        anims.forEach(a => a.cancel());
+        made.forEach(e => e.remove());
       };
-      const say = async (html, hold) => {
-        cap.innerHTML = html;
-        await anim(cap, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
-        if (hold) await sleep(hold);
+      // scrolling on (or leaving) takes the dot back on the spot: the intro needs it
+      const quit = () => {
+        const left = made.filter(e => e.classList.contains('lap')).map(e => [e, getComputedStyle(e).clipPath]);
+        end();
+        left.forEach(([e, clip]) => { document.body.appendChild(e); e.style.clipPath = clip; e.style.pointerEvents = 'none';
+          e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'both' }).finished.then(() => e.remove(), () => e.remove()); });
       };
-      const hush = () => anim(cap, [{ opacity: 1 }, { opacity: 0 }], { duration: 200 });
+      const onScroll = () => { if (Math.abs(window.scrollY - startY) > 30) quit(); };
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', quit);
+      stop = end;
 
-      if (reduceMotion()){
-        await anim(body, [{ opacity: 1 }, { opacity: 0 }], { duration: 200 });
-        await say('brb · out for a run', 1600);
-        await hush();
-        await anim(body, [{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
-        await say('back · 40,075 km · new PB', 2400);
-        await hush(); done(); return;
+      // ── the pill, measured before anything moves
+      const pill = el('div', 'lap');
+      pill.setAttribute('role', 'status');
+      const say = el('span', 'lap-t', pill), race = el('button', 'lap-go', pill);
+      race.type = 'button'; race.textContent = 'Race me';
+
+      // ── the track: a foothold on every letter, from the last to the first
+      const cap = (() => {
+        const c = document.createElement('canvas').getContext('2d');
+        c.font = '850 100px ' + getComputedStyle(name).fontFamily;
+        return (c.measureText('H').actualBoundingBoxAscent || 69) / 100;
+      })();
+      const spot = letters.map(l => { const b = l.getBoundingClientRect(); const f = FOOT[l.textContent]; return (b.left + b.width * (f == null ? .5 : f) - hx) / em; });
+      const back = letters.map(l => { const b = l.getBoundingClientRect(); return (b.left + b.width * .5 - hx) / em; });
+      const N = letters.length, on = i => ({ x: spot[i], y: cap });
+      const S = Math.max(1, 15 / d);                  // on a phone the dot is tiny: it runs a little bigger
+
+      const path = lapPath(), steps = [];
+      const land = (i, t, f) => steps.push({ i, t, f });
+      const home = { x: 0, y: 0 };
+      const ground = (p, T, f) => path.add(T, u => ({ x: p.x, y: p.y, ...f(u) }));
+
+      // 1 · winds up, then jumps onto the last letter
+      ground(home, .34, u => ({ q: .34 * smooth(u / .72) * (1 - .5 * smooth((u - .86) / .14)) }));
+      const t0 = path.now();
+      path.leap(home, on(N - 1), .24, 'up');
+      land(N - 1, path.now(), .8);
+
+      // 2 · out: a stride per letter, its weight on each for a moment. The
+      // ground speed never stops between two strides, only the height does.
+      const C = .064;
+      const stride = (p, q, P, q0, q1) => {
+        const air = P - C, h = LAP_G * air * air / 8;
+        path.add(P, u => {
+          const t = u * P, k = (t - C / 2) / air;
+          const x = lerp(p.x, q.x, u);
+          if (k <= 0) return { x, y: p.y, q: q0 * Math.cos(t / (C / 2) * Math.PI / 2) };
+          if (k >= 1) return { x, y: q.y, q: q1 * Math.sin((t - C / 2 - air) / (C / 2) * Math.PI / 2) };
+          return { x, y: cap + 4 * h * k * (1 - k), q: 0, air: smooth(k / .2) * smooth((1 - k) / .2) };
+        });
+      };
+      let p = on(N - 1);
+      for (let i = N - 2; i >= 0; i--){
+        const q = on(i), P = .25 + .035 * i / Math.max(1, N - 2);    // it warms up
+        stride(p, q, P, i === N - 2 ? .3 : .17, i ? .17 : .3);
+        land(i, path.now(), .7); p = q;
       }
 
-      // 1 · it swells, looks left, looks right
-      await anim(body, [
-        { transform: 'scale(1)' },
-        { transform: 'scale(1.5)', offset: .35 },
-        { transform: 'translateX(-14%) scale(1.5,1.42)', offset: .55 },
-        { transform: 'translateX(14%) scale(1.5,1.42)', offset: .78 },
-        { transform: 'scale(1.5)' },
-      ], { duration: 820, easing: 'ease-in-out' });
-      if (aborted) return done();
-      // 2 · crouch
-      await anim(body, [{ transform: 'scale(1.5)' }, { transform: 'translateY(18%) scale(1.85,1.1)' }], { duration: 150, easing: 'ease-in' });
-      // 3 · off it goes, to the right, a hop on every stride
-      const out = vw - r.left + d * 2;
-      const strides = Math.max(5, Math.round(out / 120));
-      const hop = d * 1.1;
-      run.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${out}px)` }],
-                  { duration: 260 + out * .55, easing: 'cubic-bezier(.45,0,.9,.6)', fill: 'forwards' });
-      await anim(body, Array.from({ length: strides * 2 + 1 }, (_, i) => ({
-        transform: i % 2 ? `translateY(${-hop}px) scale(.9,1.12)` : 'translateY(0) scale(1.12,.88)',
-      })), { duration: 260 + out * .55, easing: 'linear' });
-      if (aborted) return done();
+      // 3 · the edge: it slides, teeters over the side, sits back, crouches
+      const skid = path.now();
+      path.add(.62, u => {
+        const lean = -.085 * Math.sin(Math.PI * Math.min(1, u / .62)) * (1 - .25 * u) + .012 * Math.sin(Math.PI * clamp((u - .62) / .38, 0, 1));
+        return { x: p.x + lean, y: p.y, q: .3 * (1 - smooth(u / .3)) + .05 * Math.sin(u * 22) * (1 - u) * smooth(u / .3) + .34 * smooth((u - .66) / .24) * (1 - .4 * smooth((u - .92) / .08)) };
+      });
+      land(0, path.now() - .03, .9);
 
-      await say('brb · out for a run', 1500);
-      await hush();
-      if (aborted) return done();
+      // 4 · the sprint back, two letters to a stride
+      const list = []; for (let i = 2; i < N - 1; i += 2) list.push(i);
+      let from = { x: spot[0], y: cap };
+      list.forEach((i, j) => {
+        const q = { x: back[i], y: cap };
+        // the middle of an H or a U is a hole: take the far stem
+        if (/[HUNMV]/.test(letters[i].textContent)){ const b = letters[i].getBoundingClientRect(); q.x = (b.left + b.width * .86 - hx) / em; }
+        stride(from, q, .29, j ? .2 : .2, .2); land(i, path.now(), .9); from = q;
+      });
+      const last = { x: spot[N - 1], y: cap };
+      stride(from, last, .25, .2, .3); land(N - 1, path.now(), 1);
+      ground(last, .07, u => ({ q: .3 * (1 - smooth(u)) }));
 
-      // 4 · one lap of the planet later, it comes back from the other side —
-      // slower, smaller hops, and it stops a little short before trotting in
-      const back = r.left + d * 2;
-      run.getAnimations().forEach(a => a.cancel());
-      body.getAnimations().forEach(a => a.cancel());
-      const dur = 700 + back * 1.6;
-      run.animate([{ transform: `translateX(${-back}px)` }, { transform: 'translateX(0)' }],
-                  { duration: dur, easing: 'cubic-bezier(.15,.6,.35,1)', fill: 'forwards' });
-      const s2 = Math.max(5, Math.round(back / 90));
-      await anim(body, Array.from({ length: s2 * 2 + 1 }, (_, i) => {
-        const k = 1 - i / (s2 * 2);                 // hops fade as it slows
-        return { transform: i % 2 ? `translateY(${-hop * .55 * k}px) scale(.95,1.06)` : 'translateY(0) scale(1.06,.95)' };
-      }), { duration: dur, easing: 'cubic-bezier(.15,.6,.35,1)' });
-      if (aborted) return done();
+      // 5 · the last leap stops at its highest point, where the pill opens
+      const nav = document.querySelector('.nav'), nb = (nav || dot).getBoundingClientRect();
+      const pace = .95 + Math.random() * .1;
+      const gap = clamp(em * .16, 12, 22);
+      const top = foot - cap * em - gap - pill.offsetHeight;
+      const band = !!nav && top < nb.bottom + 8;      // no room above the name: the nav it is
+      if (band){ pill.classList.add('in-nav'); pill.style.width = nb.width + 'px'; pill.style.height = nb.height + 'px'; }
+      const ph = pill.offsetHeight, rad = band ? parseFloat(getComputedStyle(nav).borderTopLeftRadius) || 18 : ph / 2;
+      const py = band ? nb.top : top, cy = py + ph / 2;            // the pill's top, its middle
+      const apex = { x: 0, y: (foot - cy - r * S) / em };
+      const rise = Math.max(.02, apex.y - cap), upT = Math.max(.2, Math.sqrt(2 * rise / LAP_G));
+      path.add(upT, u => ({ x: lerp(last.x, 0, 1 - (1 - u) ** 1.6), y: cap + (apex.y - cap) * (1 - (1 - u) ** 2), q: 0, air: smooth(u / .2) * smooth((1 - u) / .5) }));
+      const lap = (path.now() - t0) * pace;
 
-      // 5 · out of breath
-      anim(body, [
-        { transform: 'scale(1)' }, { transform: 'scale(1.16,1.1)' },
-        { transform: 'scale(1)' }, { transform: 'scale(1.13,1.08)' },
-        { transform: 'scale(1)' }, { transform: 'scale(1.08,1.05)' }, { transform: 'scale(1)' },
-      ], { duration: 1700, easing: 'ease-in-out' });
-      await say('back · 40,075 km · new PB', 0);
-      const race = document.createElement('button');
-      race.className = 'runaway-go'; race.type = 'button';
-      race.textContent = 'Race it →';
-      race.addEventListener('click', () => { window.dispatchEvent(new Event('ao:run')); });
-      cap.appendChild(race);
-      await sleep(4200);
-      await hush(); done();
+      let best = 0; try { best = +localStorage.getItem(LAP_KEY) || 0; } catch (e) {}
+      const isBest = best && lap < best - .005;
+      if (!best || isBest) try { localStorage.setItem(LAP_KEY, lap.toFixed(3)); } catch (e) {}
+      say.innerHTML = still ? 'Back from a run' : (isBest ? 'New best: ' : 'There and back in ') + '<b>' + lap.toFixed(2) + ' s</b>';
+
+      const pw = pill.offsetWidth, pl = band ? nb.left : clamp(hx - pw / 2, 12, vw - 12 - pw);
+      pill.style.left = pl + 'px'; pill.style.top = py + 'px';
+      const rr = r * S, shut = `inset(${ph / 2 - rr}px ${pw - (hx - pl) - rr}px ${ph / 2 - rr}px ${hx - pl - rr}px round ${rr}px)`, wide = `inset(0px 0px 0px 0px round ${rad}px)`;
+      pill.style.clipPath = shut; pill.style.visibility = 'hidden';
+
+      // reading time, which waits while the pointer is on the pill
+      const read = async ms => {
+        let was = performance.now();
+        while (alive && ms > 0){
+          await new Promise(f => setTimeout(f, 80));
+          const now = performance.now();
+          if (!pill.matches(':hover') && !pill.contains(document.activeElement)) ms -= now - was;
+          was = now;
+        }
+      };
+      let hurry; const asked = new Promise(f => { hurry = f; });
+      // a tap anywhere else puts it away
+      away = e => { if (pill.style.visibility === '' && !pill.contains(e.target)) hurry(); };
+      document.addEventListener('pointerdown', away);
+      race.addEventListener('click', () => { window.dispatchEvent(new Event('ao:run')); race.blur(); hurry(); });
+
+      (async () => {
+        if (still){
+          pill.style.visibility = ''; pill.style.clipPath = wide;
+          await play(pill, [{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
+          await Promise.race([read(3600), asked]);
+          await play(pill, [{ opacity: 1 }, { opacity: 0 }], { duration: 200 });
+          return end();
+        }
+        const run = el('div', 'runaway' + (band ? ' over-nav' : ''));
+        run.style.cssText = `left:${R.left}px;top:${R.top}px;width:${d}px;height:${d}px`;
+        dot.style.visibility = 'hidden';
+
+        const T = path.now() * 1000 * pace;
+        steps.forEach(s => {
+          const l = letters[s.i];
+          l.style.transformOrigin = '50% ' + (foot - l.getBoundingClientRect().top) + 'px';
+          play(l, [{ transform: 'none' }, { transform: `scaleY(${1 - .075 * s.f})`, offset: .2, easing: 'cubic-bezier(.3,0,.3,1)' },
+                   { transform: `scaleY(${1 + .016 * s.f})`, offset: .6, easing: 'ease-in-out' }, { transform: 'none' }],
+               { duration: 380, delay: Math.max(0, s.t * 1000 * pace - 22), easing: 'ease-out', fill: 'none' }).catch(() => {});
+        });
+        // what the skid kicks up
+        [[-.2, .13, .3], [-.3, .07, .22], [-.13, .2, .18]].forEach(([dx, dy, k], i) => {
+          const c = el('div', 'runaway'), w = d * S * k;
+          c.style.cssText = `left:${hx + spot[0] * em - d * S * .3 - w / 2}px;top:${foot - cap * em - w}px;width:${w}px;height:${w}px;opacity:0`;
+          play(c, [{ transform: 'none', opacity: 1, easing: 'cubic-bezier(.1,.7,.4,1)' }, { transform: `translate(${dx * em}px,${-dy * em}px)`, opacity: .9, offset: .5, easing: 'cubic-bezier(.6,0,.9,.5)' },
+                   { transform: `translate(${dx * 1.35 * em}px,${dy * .5 * em}px) scale(.2)`, opacity: 0 }], { duration: 430, delay: skid * 1000 * pace + i * 22, fill: 'forwards' }).catch(() => {});
+        });
+
+        await play(run, lapFrames(path, em, r, t => lerp(1, S, smooth(t / .3))), { duration: T });
+
+        // the dot is at the top of its leap: it opens
+        pill.style.visibility = '';
+        const E = 'cubic-bezier(.22,1,.3,1)';
+        play(pill, [{ clipPath: shut }, { clipPath: wide }], { duration: 560, easing: E }).catch(() => {});
+        [say, race].forEach((e, i) => play(e, [{ opacity: 0, transform: 'translateY(7px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 130 + i * 70, easing: E }).catch(() => {}));
+        await Promise.race([read(4200), asked]);
+        if (!alive) return;
+        [say, race].forEach(e => play(e, [{ opacity: 1 }, { opacity: 0 }], { duration: 130, easing: 'ease-out' }).catch(() => {}));
+        await play(pill, [{ clipPath: wide }, { clipPath: shut }], { duration: 380, delay: 60, easing: 'cubic-bezier(.5,0,.2,1)' });
+
+        // 6 · it drops home, bounces twice, catches its breath
+        const down = lapPath(), fall = Math.sqrt(2 * apex.y / LAP_G);
+        down.add(fall, u => ({ x: 0, y: apex.y * (1 - u * u), q: 0, air: smooth(u / .3) * smooth((1 - u) / .1) }));
+        ground2(.07, .36);
+        down.leap(home, home, Math.min(.2, apex.y * .16)); ground2(.06, .2);
+        down.leap(home, home, .035); 
+        down.add(1.5, u => ({ x: 0, y: 0, q: .16 * Math.exp(-u * 9) * Math.cos(u * 26) - .07 * Math.sin(u * Math.PI * 4) * (1 - u) * smooth(u / .2) }));
+        function ground2(T2, a){ down.add(T2, u => ({ x: 0, y: 0, q: a * Math.sin(Math.PI * u) })); }
+        pill.remove();
+        await play(run, lapFrames(down, em, r, t => lerp(S, 1, smooth(t / (fall * 1.6)))), { duration: down.now() * 1000 });
+        end();
+      })().catch(() => {});                           // a cancelled run ends here
     }
 
     const onClick = () => {
-      if (busy || window.scrollY > 40) return;
+      if (stop || window.scrollY > 40) return;
       // not while the splash is closing or the name is still rising
       if (document.getElementById('boot') || !dot.closest('.hero.in')) return;
-      if (dot.getAnimations().length && n === 0) return;
       clearTimeout(resetT);
-      resetT = setTimeout(() => { n = 0; }, 1400);   // five in a row, not five in a day
+      resetT = setTimeout(() => { n = 0; }, 1600);   // five in a row, not five in a day
       n += 1;
+      // the ball hops, the dot (what you click) stays: fast clicks never miss
+      const ball = dot.firstElementChild;
+      ball.getAnimations().forEach(a => a.cancel());
       if (n >= 5){ n = 0; escape(); return; }
-      // each click it gets a little more restless
-      const s = 1 + n * .1;
-      dot.animate([
-        { transform: 'scale(1)' },
-        { transform: `scale(${s + .14},${s - .06})`, offset: .3 },
-        { transform: `scale(${s - .04},${s + .1})`, offset: .6 },
-        { transform: 'scale(1)' },
-      ], { duration: 360 + n * 40, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+      if (reduceMotion()) return;
+      // each click it gets a little more restless: a hop, higher every time
+      const h = 22 + n * 24, q = .1 + n * .04;
+      ball.animate([
+        { transform: `scale(${1 + q},${1 - q})`, easing: 'cubic-bezier(.2,.7,.4,1)' },
+        { transform: `translateY(${-h}%) scale(${1 - q * .5},${1 + q * .5})`, offset: .36, easing: 'cubic-bezier(.6,0,.8,.3)' },
+        { transform: `scale(${1 + q},${1 - q})`, offset: .66, easing: 'ease-out' },
+        { transform: `scale(${1 - q * .3},${1 + q * .3})`, offset: .84, easing: 'ease-in-out' },
+        { transform: 'none' },
+      ], { duration: 360 + n * 45 });
     };
     dot.addEventListener('click', onClick);
-    return () => { dot.removeEventListener('click', onClick); clearTimeout(resetT); };
+    return () => { dot.removeEventListener('click', onClick); clearTimeout(resetT); if (stop) stop(); };
   }, []);
 }
 

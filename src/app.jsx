@@ -61,31 +61,92 @@ function useTheme(){
     mq.addEventListener('change', on);
     return () => mq.removeEventListener('change', on);
   }, []);
-  // The whole page crossfades as one piece. Left alone, the body would flip at
-  // once while the nav took its own .3s to follow.
-  const toggle = useCallback(() => {
+  // The new theme opens as a disc from the button, the same gesture as the
+  // dot of the home page. Page and nav are one picture while it grows, and the
+  // icon turns inside it. With a finger the button sits in the orange menu,
+  // which barely changes colour: there the page simply crossfades.
+  const turns = useRef(0);
+  const toggle = useCallback(e => {
     const flip = () => setTheme(t => {
       const next = t === 'light' ? 'dark' : 'light';
-      try { sessionStorage.setItem(THEME_KEY, next); } catch (e) {}
+      try { sessionStorage.setItem(THEME_KEY, next); } catch (_) {}
       return next;
     });
     if (!document.startViewTransition || reduceMotion()){ flip(); return; }
-    const root = document.documentElement;
-    root.classList.add('theme-shift');
+    const root = document.documentElement, b = e && e.currentTarget && e.currentTarget.getBoundingClientRect();
+    const disc = !!b && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (disc){
+      const x = b.left + b.width / 2, y = b.top + b.height / 2;
+      root.style.setProperty('--tx', x + 'px'); root.style.setProperty('--ty', y + 'px');
+      root.style.setProperty('--tr', Math.ceil(coverRadius(x, y, window.innerWidth, window.innerHeight)) + 'px');
+    }
+    const turn = ++turns.current;
+    root.classList.add('theme-shift'); root.classList.toggle('theme-disc', disc);
     const vt = document.startViewTransition(() => ReactDOM.flushSync(flip));
     vt.ready.catch(() => {});
-    vt.finished.catch(() => {}).then(() => root.classList.remove('theme-shift'));
+    // a second click overtakes the first: only the last one tidies up
+    vt.finished.catch(() => {}).then(() => { if (turn === turns.current) root.classList.remove('theme-shift', 'theme-disc'); });
   }, []);
   return [theme, toggle];
 }
 
+/* The moon and the sun are one drawing. A disc with a bite is the moon; the
+   bite slides off, the disc shrinks, the rays come out, and it is the sun. It
+   is worked out on a spring, so a second click turns it around midway. Like
+   before, it shows where the button leads: the moon by day. */
+function themeMark(k){
+  const mix = (a, b) => a + (b - a) * k, n = v => v.toFixed(2);
+  const cx = mix(12.64, 12), cy = mix(11.36, 12), r = mix(8, 4.1);         // the disc
+  const bx = mix(14.75, 23.5), by = mix(9.25, .5), br = 7.425;             // the bite
+  const dx = bx - cx, dy = by - cy, d = Math.hypot(dx, dy);
+  if (d >= r + br) return `M${n(cx + r)} ${n(cy)}A${n(r)} ${n(r)} 0 1 1 ${n(cx - r)} ${n(cy)}A${n(r)} ${n(r)} 0 1 1 ${n(cx + r)} ${n(cy)}Z`;
+  const a = (d * d + r * r - br * br) / (2 * d), h = Math.sqrt(Math.max(0, r * r - a * a));
+  const mx = cx + dx * a / d, my = cy + dy * a / d, ox = -dy * h / d, oy = dx * h / d;
+  // round the disc the long way, back along the bite
+  return `M${n(mx + ox)} ${n(my + oy)}A${n(r)} ${n(r)} 0 ${a > 0 ? 1 : 0} 1 ${n(mx - ox)} ${n(my - oy)}A${br} ${br} 0 ${d - a < 0 ? 1 : 0} 0 ${n(mx + ox)} ${n(my + oy)}Z`;
+}
+function ThemeIcon({ sun }){
+  const ref = useRef(null), s = useRef({ x: sun ? 1 : 0, v: 0, raf: 0 });
+  useLayoutEffect(() => {
+    const svg = ref.current, m = s.current, to = sun ? 1 : 0;
+    const path = svg.querySelector('path'), rays = svg.querySelectorAll('line');
+    const draw = () => {
+      path.setAttribute('d', themeMark(clamp(m.x, 0, 1.04)));
+      svg.style.transform = `rotate(${(m.x * 90).toFixed(2)}deg)`;
+      rays.forEach((l, i) => {                        // one after the other, round the disc
+        const k = clamp((m.x - .5 - i * .022) / .34, 0, 1.1);
+        l.setAttribute('y1', (12 - 7.6).toFixed(2)); l.setAttribute('y2', (12 - 7.6 - 1.5 * k).toFixed(2));
+        l.style.opacity = clamp(k * 4, 0, 1);
+      });
+    };
+    let last = 0;
+    const tick = now => {
+      let dt = Math.min(.032, last ? (now - last) / 1000 : .016); last = now;
+      for (; dt > 0; dt -= .004){ m.v += ((to - m.x) * 85 - m.v * 17) * Math.min(dt, .004); m.x += m.v * Math.min(dt, .004); }
+      const calm = Math.abs(to - m.x) < .001 && Math.abs(m.v) < .01;
+      if (calm){ m.x = to; m.v = 0; }
+      draw();
+      m.raf = calm ? 0 : requestAnimationFrame(tick);
+    };
+    if (reduceMotion()) m.x = to;
+    draw();
+    if (m.x !== to) m.raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(m.raf);
+  }, [sun]);
+  return (
+    <svg ref={ref} className="th" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path/>
+      {[0, 1, 2, 3, 4, 5, 6, 7].map(i => <line key={i} x1="12" x2="12" transform={`rotate(${i * 45} 12 12)`}/>)}
+    </svg>
+  );
+}
+
 function ThemeButton({ theme, toggle, className }){
   const next = theme === 'light' ? 'dark' : 'light';
-  const Glyph = theme === 'light' ? Icon.Moon : Icon.Sun;
   return (
     <button type="button" className={className || 'nav-icon nav-theme'} onClick={toggle}
             title={'Switch to ' + next + ' mode'} aria-label={'Switch to ' + next + ' mode'}>
-      <Glyph style={{ width: 17, height: 17 }}/>
+      <ThemeIcon sun={theme === 'dark'}/>
     </button>
   );
 }
