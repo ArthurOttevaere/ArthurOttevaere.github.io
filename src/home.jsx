@@ -111,14 +111,15 @@ function HeroScene({ ready }){
         let s;
         if (narrow()){
           const pitch = hero.querySelector('.hero-pitch');
-          const used = nameEl.offsetHeight + (pitch ? pitch.offsetHeight + 16 : 0) + 52 + 2 * 30 + 22 + window.innerHeight * .035;
+          const ctas = hero.querySelector('.hero-ctas').offsetHeight;   // two rows on the narrowest screens
+          const used = nameEl.offsetHeight + (pitch ? pitch.offsetHeight + 16 : 0) + (ctas > 60 ? ctas + 8 : 52) + 2 * 30 + 22 + window.innerHeight * .035;
           const left = hero.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - used;
           s = Math.min(fw * .86 / 424, left / 450, 1);
         } else {
           const room = hero.clientHeight - parseFloat(cs.paddingTop) - 60;
           s = Math.min(fw * 1.02 / 424, room / 560, 1.15);
         }
-        hf.style.setProperty('--s', Math.max(.4, s).toFixed(4));
+        hf.style.setProperty('--s', Math.max(narrow() ? .26 : .4, s).toFixed(4));
       }
       named = true; breathe(false);
     }
@@ -293,10 +294,7 @@ function HeroScene({ ready }){
                 {P.pitch ? <p className="hero-pitch">{emphasise(P.pitch)}</p> : null}
                 <div className="hero-ctas">
                   <ChipBtn to="/work/" icon="folder">View projects</ChipBtn>
-                  <ChipBtn href="#contact" icon="mail" ghost
-                           onClick={e => { e.preventDefault(); scrollToEl(document.getElementById('contact'), -60); }}>
-                    Get in touch
-                  </ChipBtn>
+                  <GetInTouch/>
                 </div>
               </div>
               <div className="hero-fold">

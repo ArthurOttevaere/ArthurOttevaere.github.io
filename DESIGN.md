@@ -1292,6 +1292,20 @@ global ring · disabled is `opacity .4` + `cursor: not-allowed` (submit only).
 
 ---
 
+### 10.1b Get in touch — `.gt` (`src/touch.jsx`)
+
+The hero's second button. It divides into LinkedIn and the email address
+**inside its own outline**: its outer edges never move, so the gap with "View
+projects" is constant. The piece under the pointer grows and says its name; on
+touch the first tap gives two equal halves and the second one acts.
+
+**Rules**
+- Two ways only, and both are contact. A third would break the fixed outline.
+- Clicking the email copies it, and the button says so ("Email copied", with
+  the address written underneath when there is room).
+- The springs are critically damped: no overshoot past the outline.
+- The liquid shape is a computed path, never an SVG filter (Safari).
+
 ### 10.2 Navigation band — `.nav`
 
 A detached band that stays put: the tabs on the left, the mark in the middle,
