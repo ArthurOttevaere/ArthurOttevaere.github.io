@@ -613,10 +613,17 @@ html.lenis,html.lenis body{height:auto}
 ::view-transition-old(cover),::view-transition-new(cover){width:100%;height:100%;object-fit:cover;animation-duration:.24s}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.28s}
 /* The theme is the one change the nav is part of. Everything flips as a single
-   picture over .2s, so every component's own colour transition has to stand down. */
+   picture, so every component's own colour transition has to stand down. With a
+   mouse the new one opens as a disc from the button (--tx --ty --tr are set by
+   useTheme in app.jsx); on touch it crossfades. Clicks go through meanwhile. */
 .theme-shift .nav{view-transition-name:none}
 .theme-shift *{transition:none!important}
-.theme-shift::view-transition-old(root),.theme-shift::view-transition-new(root){animation-duration:.2s}
+.theme-shift::view-transition{pointer-events:none}
+.theme-shift::view-transition-old(root),.theme-shift::view-transition-new(root){animation-duration:.26s}
+.theme-disc::view-transition-old(root){animation:none;mix-blend-mode:normal}
+.theme-disc::view-transition-new(root){animation:theme-disc .62s cubic-bezier(.5,0,.15,1) both;mix-blend-mode:normal}
+@keyframes theme-disc{from{clip-path:circle(0px at var(--tx) var(--ty))}to{clip-path:circle(var(--tr) at var(--tx) var(--ty))}}
+.th{width:17px;height:17px;overflow:visible}
 ::view-transition-group(nav){animation:none}
 ::view-transition-old(nav){display:none}
 ::view-transition-new(nav){animation:none}
@@ -655,8 +662,9 @@ html.lenis,html.lenis body{height:auto}
 .hero-word{display:inline-flex;white-space:nowrap}
 .hero-dot{
   display:inline-block;width:.16em;height:.16em;border-radius:50%;
-  background:var(--accent);margin-left:.04em;flex:none;
+  margin-left:.04em;flex:none;
 }
+.hero-dot i{display:block;width:100%;height:100%;border-radius:50%;background:var(--accent);transform-origin:50% 100%}
 .hero-ctas{display:flex;gap:10px;flex-wrap:wrap}
 /* one sentence under the name: who, where, what next */
 .hero-pitch{margin:calc(clamp(30px,4.4vh,48px) * -.45) 0 0;max-width:40ch;font-size:clamp(17px,1.65vw,22px);line-height:1.38;letter-spacing:-.012em;color:var(--ink-2);text-wrap:pretty}
@@ -2483,21 +2491,24 @@ html[data-theme="light"] .sky{display:none}
 .ro-sub{color:var(--muted);max-width:42ch;margin-bottom:clamp(10px,3vh,30px)}
 @media (prefers-reduced-motion:reduce){ .ro{animation:none} }
 
-/* five clicks on the dot of ARTHUR: the stand-in that runs off */
-.hero-dot{position:relative;cursor:pointer}
+/* five clicks on the dot of ARTHUR: the stand-in that runs along the name,
+   and the pill it opens into (run.jsx) */
+.hero-dot{position:relative;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 .hero-dot::after{content:"";position:absolute;inset:-14px}
-.runaway{position:fixed;z-index:120;pointer-events:none;will-change:transform}
-.runaway-b{width:100%;height:100%;border-radius:50%;background:var(--accent);will-change:transform;transform-origin:50% 100%}
-.runaway-cap{
-  position:fixed;z-index:121;width:220px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;
-  color:var(--ink);opacity:0;
+.runaway{position:fixed;z-index:57;pointer-events:none;border-radius:50%;background:var(--accent);will-change:transform}
+.lap{
+  position:fixed;z-index:58;left:0;top:0;height:46px;display:flex;align-items:center;gap:14px;padding:0 5px 0 20px;border-radius:999px;
+  background:var(--accent);color:var(--on-accent);font-size:15px;font-weight:550;letter-spacing:-.005em;white-space:nowrap;will-change:clip-path;
 }
-.runaway-go{
-  font-family:var(--f-display);font-size:13px;letter-spacing:-.005em;
-  background:var(--ink);color:var(--paper);border-radius:999px;padding:7px 12px;
-  transition:background .2s ease,color .2s ease,transform .2s ease;font-weight:500}
-@media (hover:hover){ .runaway-go:hover{background:var(--accent);color:var(--on-accent)} }
-.runaway-go:active{transform:scale(.96)}
+.lap-t b{font-weight:750;font-variant-numeric:tabular-nums}
+.lap-go{height:36px;padding:0 15px;border-radius:999px;background:var(--on-accent);color:var(--accent);font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:transform .18s var(--ease)}
+.lap-go:active{transform:scale(.96)}
+.lap-go:focus-visible{outline-color:var(--on-accent);outline-offset:-4px}
+html[data-theme="light"] .lap-go{color:#fff}
+/* no room above the name: it opens in the nav, at the nav's own size */
+.lap.in-nav{z-index:62;border-radius:0;justify-content:space-between;padding:0 10px 0 20px}
+.runaway.over-nav{z-index:61}
+@media (max-width:520px){.lap{height:42px;gap:12px;padding-left:17px;font-size:14px}.lap-go{height:32px;padding:0 13px;font-size:13.5px}}
 
 /* ─── 19 · Press + touch ───────────────────────────────────────────
    Everything you can press gives way the moment you touch it, and comes

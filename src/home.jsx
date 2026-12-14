@@ -166,7 +166,7 @@ function HeroScene({ ready }){
       const G0 = .18 * vh, G1 = .86 * vh, F0 = .95 * vh, F1 = 2.0 * vh;
 
       // the name breathes only while the hero is still the page
-      const on = hover && mx > -1e4 && y < .25 * vh;
+      const on = hover && mx > -1e4 && y < .25 * vh && !hero.classList.contains('is-track');
       if (on || named){ breathe(on); named = on; }
 
       if (!veil || !dot) return;
@@ -245,11 +245,22 @@ function HeroScene({ ready }){
     function onLeave(){ mx = my = -1e5; schedule(); }
     function relayout(){ if (!alive) return; settled = false; fit(); schedule(); }
 
+    // the dot is about to run on the name: every letter back to its rest, now
+    const onTrack = () => { if (named){ breathe(false); named = false; } };
+
     fit();
-    if (!animated) return;
+    if (!animated){
+      // nothing moves, but the name still waits for its font, and for a resize
+      const refit = () => { if (alive) fit(); };
+      window.addEventListener('resize', refit);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
+      const t = setTimeout(refit, 400);
+      return () => { alive = false; clearTimeout(t); window.removeEventListener('resize', refit); };
+    }
     frame();
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', relayout);
+    window.addEventListener('ao:track', onTrack);
     if (hover){
       window.addEventListener('pointermove', onMove, { passive: true });
       document.addEventListener('pointerleave', onLeave);
@@ -263,6 +274,7 @@ function HeroScene({ ready }){
       clearTimeout(t1);
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', relayout);
+      window.removeEventListener('ao:track', onTrack);
       window.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerleave', onLeave);
       if (raf) cancelAnimationFrame(raf);
@@ -283,7 +295,7 @@ function HeroScene({ ready }){
                     </span></span>
                     {/* outside the mask: the splash closes onto the dot where
                         it rests, then the name rises beside it */}
-                    <span className="hero-dot" id="hero-dot" ref={dotRef}/>
+                    <span className="hero-dot" id="hero-dot" ref={dotRef}><i/></span>
                   </span>
                   <span className="hero-line hero-l2">
                     <span className="mask"><span className="mask-in" style={{ '--i': 1 }}>

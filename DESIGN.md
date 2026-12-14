@@ -1001,8 +1001,8 @@ need to be.
 
 | Moment | Gesture |
 |---|---|
-| Theme | The whole page crossfades over `.2s` as one picture (`.theme-shift`). Every component's own transition stands down, or the nav would lag behind the body |
-| Burger ↔ cross | Two beats, both transitions so a second tap turns them around: the outer bars slide onto the middle one (`.18s`) as it draws in, then turn to ±45° (`.26s --ease-pill`, `.16s` later). Closing runs the beats backwards — unturn, then part — so the bars never cross mid-air. Reduced motion: an instant swap. Each bar is an outer span that slides and an inner one that turns, so the two beats never fight over one `transform`. The theme's sun and moon stay a plain glyph on purpose: they change with the page |
+| Theme | With a mouse the new theme opens as a disc from the button, `.62s`, page and nav as one picture (`.theme-shift .theme-disc`, `--tx --ty --tr`). On touch, where the button sits in the orange menu, the page crossfades over `.26s`. Every component's own transition stands down, or the nav would lag behind the body. The icon is one drawing (`ThemeIcon`): the bite leaves the moon, the disc shrinks, the rays come out, on a spring a second click can turn around. Reduced motion: an instant swap |
+| Burger ↔ cross | Two beats, both transitions so a second tap turns them around: the outer bars slide onto the middle one (`.18s`) as it draws in, then turn to ±45° (`.26s --ease-pill`, `.16s` later). Closing runs the beats backwards — unturn, then part — so the bars never cross mid-air. Reduced motion: an instant swap. Each bar is an outer span that slides and an inner one that turns, so the two beats never fight over one `transform`. |
 | CV menu | Grows from `top right`, the button that opened it, in `.18s`, and leaves in `.12s`. Transitions rather than keyframes, so a second click can turn it around. It stays mounted, with `visibility` and `tabIndex` closing it |
 | Send | Each state replaces the last with `.24s` of `opacity`, `blur(2px)` and `translateY(3px)` (`.send-label`), so two words never read as two objects |
 | A check | `.draw` strokes the check on in `.32s`, in the form and on the footer's mail tile. `pathLength="1"` on `Icon.Check` is what lets one value fit any size. Reduced motion shows it whole |
@@ -1305,6 +1305,26 @@ touch the first tap gives two equal halves and the second one acts.
   the address written underneath when there is room).
 - The springs are critically damped: no overshoot past the outline.
 - The liquid shape is a computed path, never an SVG filter (Safari).
+
+### 10.1c The dot's run (`useRunaway` in `src/run.jsx`)
+
+Five clicks on the dot of ARTHUR● (each one makes it hop higher) and it does a
+shuttle run on its own name: up onto the R, one stride per letter, a skid on the A,
+a sprint back two letters at a time, a last leap. At the top of it the dot opens into
+a pill with its real time and `Race me`, which starts the full game. Then it drops
+home and catches its breath.
+
+- **Nothing is read through anything else.** The run stays in the clear space above
+  the name and the words sit on the dot's own orange. When there is no room for the
+  pill between nav and name (phones, tablets), the dot leaps into the nav and the band
+  itself turns orange, at its own size and radius.
+- **One list of transforms.** The path (parabolas, squash, stretch) is computed first
+  and handed to the compositor whole, so there is no seam between strides. Each letter
+  gives `7%` under a foot. Lengths are in em, so every screen runs the same race.
+- **The real dot never moves**: the scroll scene measures it. Scrolling, resizing or
+  leaving puts it back at once. The pill waits while the pointer is on it, and a
+  press anywhere else closes it. The name stops breathing under the cursor meanwhile.
+- Reduced motion: no run, the pill fades in and out.
 
 ### 10.2 Navigation band — `.nav`
 
