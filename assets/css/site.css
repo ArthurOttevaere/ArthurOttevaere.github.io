@@ -686,10 +686,75 @@ html.lenis,html.lenis body{height:auto}
   .hero-fold{order:3}
   .hero-ctas{order:4;justify-content:center;margin-top:clamp(10px,2.6vh,26px)}
 }
+/* a phone on its side: the buttons matter more than the folder */
+@media (max-width:860px) and (max-height:420px){
+  .hero-fold{display:none}
+  .hero-ctas{margin-top:0}
+}
 @media (max-width:520px){
   .hero-ctas .cb{height:44px;padding:0 54px 0 18px;font-size:14px}
   .hero-ctas .cb{--cb-d:34px}
 }
+
+/* ─── Get in touch ─────────────────────────────────────────────────────────
+   The hero's second button divides into LinkedIn and the email address, inside
+   its own outline (touch.jsx draws the body and places the pieces, frame by
+   frame; here is only what fades). At rest it is the ghost chip button. */
+.hero-ctas{position:relative;z-index:3}
+.gt{position:relative;display:inline-flex;-webkit-tap-highlight-color:transparent;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.gt .cb{pointer-events:none;isolation:auto;transform:none;transition:box-shadow .16s ease}
+/* the words stay under the body: it covers them as it grows, gives them back as it leaves */
+.gt.split .cb{--cb-ring:transparent}
+.gt.split .cb-t{visibility:hidden}
+.gt .cb:focus-visible{outline:none}
+.gt-ring{position:absolute;inset:-5px;border-radius:999px;box-shadow:0 0 0 2px var(--accent);opacity:0;pointer-events:none}
+.gt .cb:focus-visible ~ .gt-ring{opacity:1}
+
+.gt-body{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+.gt-body path{fill:var(--ink);transition:fill .1s ease}
+.gt-body path.on{fill:var(--accent)}
+
+.gt-p{position:absolute;left:0;top:0;pointer-events:none;border-radius:999px;overflow:hidden;color:var(--paper);--cb-face:var(--ink);
+  transition:color .1s ease;will-change:transform}
+.gt-p.on{color:var(--on-accent);--cb-face:var(--accent)}
+.gt-p .cb-face{transition:fill .1s ease}
+.gt-ic{position:absolute;left:-20px;top:0;width:40px;height:100%;display:grid;place-items:center}
+.gt-ic svg{display:block;overflow:visible;max-width:none}
+.gt-lb,.gt-ok{position:absolute;top:0;height:100%;display:flex;align-items:center;font-size:15px;font-weight:600;letter-spacing:-.005em;white-space:nowrap}
+.gt-lb{opacity:0;transition:opacity .06s ease}
+.gt-p.named .gt-lb{opacity:1;transition:opacity .2s ease .03s}
+.gt.done .gt.done .gt-lb,.gt.done .gt-ic{opacity:0!important;transition:opacity .08s ease}
+
+/* each mark has one small gesture, the same as on the site's chip buttons */
+.gt .cbi-mail .fc{transition:transform .2s cubic-bezier(0,0,.4,1) .16s}
+.gt-p.on .cbi-mail .fc{transform:scaleY(0);transition:transform .16s cubic-bezier(.4,0,1,1)}
+.gt-p.on .cbi-mail .fo{transform:scaleY(1);transition:transform .42s cubic-bezier(.3,1.6,.5,1) .16s}
+.cbi-in{width:16px;height:16px}
+.cbi-in .d{transition:transform .45s cubic-bezier(.22,1,.36,1)}
+.gt-p.on .cbi-in{width:16px;height:16px}
+.cbi-in .d{transform:translateY(-2px);transition:transform .5s cubic-bezier(.3,1.8,.5,1) .06s}
+
+/* copied: the pieces are one button again, and it says so */
+.gt-ok{left:0;right:0;color:var(--on-accent);pointer-events:none;opacity:0;transition:opacity .09s ease}
+.gt.done .gt-ok{opacity:1;transition:opacity .16s ease .1s}
+.gt-ok svg{position:absolute;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.gt-ok path{stroke-dasharray:1;stroke-dashoffset:1}
+.gt.done .gt-ok path{stroke-dashoffset:0;transition:stroke-dashoffset .34s cubic-bezier(.5,0,.2,1) .2s}
+.gt-ad{position:absolute;left:2px;top:calc(100% + 10px);font-size:13.5px;line-height:1.3;color:var(--muted);white-space:nowrap;pointer-events:none;
+  opacity:0;transform:translateY(-5px);transition:opacity .14s ease,transform .14s ease}
+.gt.done .gt-ad{opacity:1;transform:none;transition:opacity .24s ease .22s,transform .5s var(--ease-expo) .22s}
+@media (max-width:860px){.gt-ad{left:auto;right:2px;top:calc(100% + 8px);font-size:13px}}
+@media (max-width:520px){.gt-lb,.gt-ok{font-size:14px}}
+.gt.no-ad .gt-ad{display:none}
+.gt-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* the hit areas sit at the final layout from the first instant */
+.gt-zone,.gt-a{position:absolute;display:none}
+.gt.open .gt-zone,.gt.open .gt-a{display:block}
+.gt.done .gt-a{display:none}
+.gt-a{border-radius:999px;z-index:5;cursor:pointer}
+.gt-a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:999px}
+@media (prefers-reduced-motion:reduce){.gt *{transition-duration:.01s!important;transition-delay:0s!important}}
 
 /* ─── The project folder ───────────────────────────────────────────────────
    Back panel with its tab → three sheets → a glass pocket. Drawn at 424 × 560

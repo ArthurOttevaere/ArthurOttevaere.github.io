@@ -39,6 +39,7 @@ const FILES = [
   'src/icons.jsx',
   'src/covers.jsx',
   'src/lib.jsx',
+  'src/touch.jsx',
   'src/home.jsx',
   'src/work.jsx',
   'src/about.jsx',
