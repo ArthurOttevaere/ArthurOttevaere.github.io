@@ -654,6 +654,7 @@ window.PORTFOLIO_DATA = {
       role:     "Team",
       cover:    "/assets/images/cinema-reviews.jpeg",
       coverCredit: "Image: Numerama",
+      coverSource: "https://www.numerama.com/tech/423167-le-catalogue-netflix-americain-a-portee-de-vpn.html",
       github:   "https://github.com/ArthurOttevaere/WebMining-Cinema-Reviews",
       featured: false,
 
@@ -1669,7 +1670,8 @@ window.PORTFOLIO_DATA = {
       tags:     ["Excel"],
       role:     "Intern",
       cover:    "/assets/images/global-net.webp",
-      coverCredit: "Photo: Nordroden / Dreamstime",
+      coverCredit: "Image: PwC",
+      coverSource: "https://www.pwc.com/us/en/industries/financial-services/asset-wealth-management/real-estate/emerging-trends-in-real-estate-pwc-uli/property-type-outlook/industrial.html",
       github:   "",
       subtitle: "Business internship · Global Net Belgium, a Bunzl company",
       context:  "Business internship · Global Net (Bunzl), Tournai",
