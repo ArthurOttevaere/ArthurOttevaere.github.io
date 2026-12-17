@@ -1572,6 +1572,71 @@ window.PORTFOLIO_DATA = {
       ],
     },
     {
+      id:       "alfen",
+      field:    "Strategy",          // the tab it sits under on /work/
+      roll:     { value: "3", label: "units kept, one bet" },   // the result a card rolls to on hover
+      title:    "Alfen N.V. — Corporate Strategy",
+      short:    "Alfen",
+      cat:      "Academic",
+      year:     "2026",
+      date:     "2026-12-01",
+      summary:  "A Dutch energy company had grown from 50 to 1,000 people, then lost its margin and its investors' trust. We told the Board how to split scarce cash between its three units, and how to win that trust back.",
+      tags:     ["Corporate strategy", "Financial analysis", "Five forces", "BCG matrix"],
+      role:     "Team — EV Charging analysis",
+      cover:    "/assets/images/alfen.jpg",
+      coverCredit: "Photo: Alfen N.V.",   // small credit on the cover of the project page
+      github:   "",
+      featured: false,
+
+      /* ── The project page — kept short on purpose ─────────────────── */
+      subtitle: "Keep all three units: win at home, grow with discipline",
+      context:  "Corporate Strategy course · RSM, Erasmus University Rotterdam",
+      duration: "5 weeks",
+      team:     "6 people",
+
+      metrics: [
+        { value: "€6.2m", label: "of net cash to fund three units" },
+        { value: "≈15%",  label: "of revenue from the only proven synergy" },
+        { value: "8",     label: "KPIs, each with a trigger" },
+      ],
+      sections: [
+        { title: "The case", body: [
+            "Alfen builds grid substations, battery storage and EV chargers. It grew from €74m to €504m of revenue in six years but kept running like a small company. Then came a guidance cut, a €27m loss, and a market value down from €2.6bn to about €0.2bn.",
+            "Our question, after the CEO came to class: how can Alfen create more value between its units while rebuilding its name for quality?",
+        ]},
+        { title: "What we recommended", body: [
+            { list: [
+              "Keep all three units. Selling EV Charging now would mean selling at the bottom of the market.",
+              "One focus: the specialist for congested grids, in the Netherlands and the Nordics.",
+              "Let storage grow only on clear rules: an 18–22% margin and the cash covered before signing.",
+              "EV Charging pays for its own renewal, with a keep, partner or sell decision fixed for Q3 2027.",
+            ]},
+            "Behind it, a 24-month roadmap and eight KPIs, each with the threshold that sends the plan back to the Board.",
+        ]},
+        { title: "My part", body: [
+            "I took on EV Charging: why its revenue fell (fewer units sold, not lower prices), how it compares with its rivals, and what Alfen as an owner really brings it. That work became the fixed decision date in the plan.",
+        ]},
+      ],
+
+      gallery: [
+        { src: "/assets/images/projects/alfen/slide-2.jpg",  caption: "The situation: a crisis Alfen made itself" },
+        { src: "/assets/images/projects/alfen/slide-6.jpg",  caption: "Three alternatives, and why we turned them down" },
+        { src: "/assets/images/projects/alfen/slide-7.jpg",  caption: "The bet, and what we asked the Board to decide" },
+        { src: "/assets/images/projects/alfen/slide-11.jpg", caption: "Eight KPIs, each with the trigger that reopens the plan" },
+      ],
+      galleryTitle: "From the deck",
+
+      attachments: [
+        { label: "Slide deck", url: "/assets/files/alfen/slides.pdf", note: "Final presentation with appendix, 22 slides" },
+      ],
+
+      skills: [
+        { name: "Corporate strategy", note: "Five forces, BCG and the better-off test, each tied to one decision." },
+        { name: "Financial analysis",  note: "Margins and cash per unit, rebuilt from annual and quarterly reports." },
+        { name: "Board-level story",   note: "One recommendation, the trade-offs, and what to decide on Monday." },
+      ],
+    },
+    {
       id:       "global_net",
       title:    "Margin & Substitutes",
       short:    "Global Net",
@@ -1653,7 +1718,7 @@ window.PORTFOLIO_DATA = {
 
   /* ── Projects page — the tabs, in this order. A project sits under the
      one named in its `field`. ─────────────────────────────────── */
-  fields: ["Optimisation", "Machine learning", "Data & BI", "Tools & builds"],
+  fields: ["Optimisation", "Machine learning", "Data & BI", "Strategy", "Tools & builds"],
 
   /* ── About — the Toolbox section. Tools grouped by what they are for;
      a tool can sit in several groups. ───────────────────────────── */
