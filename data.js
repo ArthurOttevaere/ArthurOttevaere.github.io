@@ -41,8 +41,10 @@
      // DOMAIN:         "Finance" "HR" "Marketing" "Network" "Supply" "Climate"
      // MISC:           "F1" "Netflix" "Layoffs" "Report" "Survey" "Startup" "Map" "Academia" "Generic"
      // IMAGE URL:      "https://…"  or  "/assets/cover.jpg"  (any image path also works)
+     coverCredit: "Photo: Name / Unsplash",   // OPTIONAL — small credit on the cover of the project page
+     coverSource: "https://…",                // OPTIONAL — makes that credit a link to the original
      github:   "#",
-     featured: false,                // true for exactly ONE project to pin at top
+     featured: false,               // true for exactly ONE project to pin at top
      field:    "Machine learning",   // the /work/ tab: one of `fields` (end of this file)
      roll:     { value: "74%", label: "accuracy, up from 49%" },  // OPTIONAL — the result a card rolls to on hover
      builtWithClaude: false,         // OPTIONAL — the "Built with Claude" pill on the card
@@ -442,6 +444,8 @@ window.PORTFOLIO_DATA = {
       tags:     ["Python", "XGBoost", "LightGBM", "FastF1", "Flask", "Next.js", "Supabase"],
       role:     "Solo — design & product",
       cover:    "/assets/images/f1-tracker.jpeg",
+      coverCredit: "Photo: Formula 1",
+      coverSource: "https://www.formula1.com/en/latest/article/verstappen-beats-leclerc-to-victory-in-abu-dhabi-to-end-record-breaking-year.6pYEohQvxeey5ATWkXh8sQ",
       github:   "https://github.com/ArthurOttevaere/f1_race_predictor",
       featured: true,
 
@@ -532,6 +536,8 @@ window.PORTFOLIO_DATA = {
       tags:     ["Excel", "PowerBI", "DAX", "Canva"],
       role:     "Team",
       cover:    "/assets/images/business-dashboard.jpg",
+      coverCredit: "Photo: Deemerwha studio / Shutterstock",
+      coverSource: "https://www.shutterstock.com/image-photo/analyst-uses-computer-dashboard-data-business-2500043467",
       github:   "https://github.com/ArthurOttevaere/Data-Analytics-Dashboard",
       featured: false,
 
@@ -647,6 +653,7 @@ window.PORTFOLIO_DATA = {
       tags:     ["Python", "NLTK", "scikit-learn", "NetworkX", "Gephi"],
       role:     "Team",
       cover:    "/assets/images/cinema-reviews.jpeg",
+      coverCredit: "Image: Numerama",
       github:   "https://github.com/ArthurOttevaere/WebMining-Cinema-Reviews",
       featured: false,
 
@@ -775,6 +782,8 @@ window.PORTFOLIO_DATA = {
       tags:     ["R", "Python", "Orange Data Mining"],
       role:     "Team",
       cover:    "/assets/images/hr-analytics.png",
+      coverCredit: "Photo: Sitthiphong / iStock",
+      coverSource: "https://www.istockphoto.com/nl/foto/de-verpakking-van-de-zakenman-en-het-houden-van-bruine-kartondoos-met-documenten-en-gm1278703658-377554248",
       github:   "https://github.com/ArthurOttevaere/HR-Predictive-Analytics",
       featured: false,
 
@@ -908,6 +917,8 @@ window.PORTFOLIO_DATA = {
       tags:     ["Python", "pandas", "openpyxl", "Excel"],
       role:     "Team",
       cover:    "/assets/images/student-registration.jpeg",
+      coverCredit: "Photo: Belga, via VRT NWS",
+      coverSource: "https://www.vrt.be/vrtnws/nl/2026/10/16/studietoelagen-hoger-onderwijs/",
       github:   "https://github.com/ArthurOttevaere/Student-Registration-Management-System",
       featured: false,
 
@@ -1016,6 +1027,8 @@ window.PORTFOLIO_DATA = {
       tags:     ["Python", "pandas", "requests", "Peppol"],
       role:     "Solo",
       cover:    "/assets/images/vat-verification.jpg",
+      coverCredit: "Photo: SumUp / Unsplash",
+      coverSource: "https://unsplash.com/photos/a-person-sitting-on-a-bean-bag-chair-working-on-a-laptop-I5KBHUqeLJQ",
       github:   "https://github.com/ArthurOttevaere/vat_number_check",
       featured: false,
 
@@ -1107,6 +1120,7 @@ window.PORTFOLIO_DATA = {
       tags:     ["Python", "FastAPI", "scikit-learn", "Surprise", "JavaScript"],
       role:     "Team",
       cover:    "/assets/images/movix.jpg",
+      coverCredit: "Screenshot of the project",
       github:   "https://github.com/ArthurOttevaere/movix-recommender",
       featured: false,
 
@@ -1233,6 +1247,8 @@ window.PORTFOLIO_DATA = {
       tags:     ["Python", "Optimization", "HTML Dashboard"],
       role:     "Team",
       cover:    "/assets/images/logistics-network.jpg",
+      coverCredit: "Photo: Cameron Venti / Shutterstock",
+      coverSource: "https://www.shutterstock.com/image-photo/container-ship-leaving-la-harbor-1065850652",
       github:   "https://github.com/ArthurOttevaere/QDM_GlobalFlow",
       featured: false,
 
@@ -1333,6 +1349,8 @@ window.PORTFOLIO_DATA = {
       tags:     ["Python", "scikit-learn", "NumPy", "Dynamic Programming"],
       role:     "Team",
       cover:    "/assets/images/gesture-recognition.jpg",
+      coverCredit: "Illustration: Andrey Suslov / iStock",
+      coverSource: "https://www.istockphoto.com/nl/vector/gebaar-erkenning-gm820965706-132769401",
       github:   "https://github.com/ArthurOttevaere/AI-GestureRecognition-Group6",
       featured: false,
 
@@ -1456,6 +1474,8 @@ window.PORTFOLIO_DATA = {
       tags:     ["Xpress Mosel", "Excel", "Python", "Optimization"],
       role:     "Team",
       cover:    "/assets/images/surgical-scheduling.jpeg",
+      coverCredit: "Photo: gorodenkoff / iStock",
+      coverSource: "https://www.istockphoto.com/nl/foto/medisch-team-uitvoeren-van-chirurgische-ingreep-in-moderne-operatiekamer-gm864573868-144107305",
       github:   "https://github.com/ArthurOttevaere/surgical-scheduling-optimization",
       featured: false,
 
@@ -1585,6 +1605,7 @@ window.PORTFOLIO_DATA = {
       role:     "Team — EV Charging analysis",
       cover:    "/assets/images/alfen.jpg",
       coverCredit: "Photo: Alfen N.V.",   // small credit on the cover of the project page
+      coverSource: "https://alfen.com/en",
       github:   "",
       featured: false,
 
@@ -1648,6 +1669,7 @@ window.PORTFOLIO_DATA = {
       tags:     ["Excel"],
       role:     "Intern",
       cover:    "/assets/images/global-net.webp",
+      coverCredit: "Photo: Nordroden / Dreamstime",
       github:   "",
       subtitle: "Business internship · Global Net Belgium, a Bunzl company",
       context:  "Business internship · Global Net (Bunzl), Tournai",
@@ -1687,6 +1709,7 @@ window.PORTFOLIO_DATA = {
       tags:     ["React", "JavaScript", "Claude Code", "GitHub"],
       role:     "Solo — design & build, with Claude Code",
       cover:    "/assets/images/portfolio.jpg",
+      coverCredit: "Screenshot of this site",
       github:   "https://github.com/ArthurOttevaere/ArthurOttevaere.github.io",
       metrics: [
         { value: "20", label: "design labs, variants side by side" },

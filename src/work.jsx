@@ -233,7 +233,9 @@ function ProjectPage({ id }){
         <div className="pp-cover rv rv-media">
           <CoverArt cover={p.cover} title={p.title} eager priority
                     sizes="(max-width:1376px) calc(100vw - 2 * clamp(24px,4.6vw,48px)), 1184px"/>
-          {p.coverCredit ? <span className="pp-credit">{p.coverCredit}</span> : null}
+          {p.coverCredit ? (p.coverSource
+            ? <a className="pp-credit" href={p.coverSource} target="_blank" rel="noopener noreferrer">{p.coverCredit}</a>
+            : <span className="pp-credit">{p.coverCredit}</span>) : null}
         </div>
 
         <div className={'pp-intro' + (repo ? ' has-repo' : '')}>
