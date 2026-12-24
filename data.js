@@ -1593,6 +1593,61 @@ window.PORTFOLIO_DATA = {
       ],
     },
     {
+      id:       "spacex",
+      field:    "Data & BI",          // the tab it sits under on /work/
+      roll:     { value: "37 days", label: "between two flights, down from 195" },   // the result a card rolls to on hover
+      builtWithClaude: true,
+      title:    "SpaceX — Falcon 9 Reuse Monitor",
+      short:    "SpaceX Reuse",
+      cat:      "Personal",
+      year:     "2026",
+      date:     "2026-12-18",
+      summary:  "Did reusing rockets let SpaceX launch more often? I analysed every Falcon 9 launch since 2010 and built a dashboard that updates itself every day.",
+      tags:     ["Python", "Pandas", "Plotly", "Jupyter", "GitHub Actions", "Claude Code"],
+      role:     "Solo — with Claude Code",
+      cover:    "/assets/images/spacex.jpg",
+      github:   "https://github.com/ArthurOttevaere/spacex-reuse-analysis",
+      featured: false,
+
+      /* ── The project page — kept short on purpose ─────────────────── */
+      subtitle: "How reflown boosters changed the pace of launches",
+      links:    [
+        { label: "Live dashboard", url: "https://arthurottevaere.github.io/spacex-reuse-analysis/", type: "Link" },
+      ],
+
+      metrics: [
+        { value: "714", label: "Falcon 9 launches analysed" },
+        { value: "95%", label: "flown on a used booster in 2025" },
+        { value: "37",  label: "median days between two flights of a booster, from 195 in 2017" },
+      ],
+      sections: [
+        { title: "What the data says", body: [
+            { list: [
+              "Falcon 9 went from 18 launches in 2017 to 165 in 2025, with only 25 boosters that year.",
+              "Reuse alone does not explain it. The reused share levels off from 2021 while launches keep climbing, and most of them now carry Starlink satellites.",
+              "Each launch emits about 40% less CO₂ with a reused booster, but yearly emissions still grew about sixfold. That part is a scenario built on published figures, not a measurement.",
+            ]},
+        ]},
+        { title: "How it works", body: [
+            "Python scripts pull the launches from the public Launch Library 2 API, clean them and rebuild the page. GitHub Actions runs them every day, so the dashboard stays current. The figures on this page stop at 17 December 2026.",
+        ]},
+      ],
+
+      gallery: [
+        { src: "/assets/images/projects/spacex/overview.png", caption: "The year at a glance" },
+        { src: "/assets/images/projects/spacex/trends.png",   caption: "Booster turnaround, from 195 days to 37" },
+        { src: "/assets/images/projects/spacex/impact.png",   caption: "What reuse saved: stages from the data, costs as a scenario" },
+        { src: "/assets/images/projects/spacex/insight.png",  caption: "165 launches, 25 boosters" },
+      ],
+      galleryTitle: "The dashboard",
+
+      skills: [
+        { name: "Pandas",         note: "Nested API data turned into clean tables, one row per launch." },
+        { name: "GitHub Actions", note: "A daily job that refreshes the data and publishes the page." },
+        { name: "Careful claims", note: "Correlation kept apart from cause, and scenarios labelled as scenarios." },
+      ],
+    },
+    {
       id:       "alfen",
       field:    "Strategy",          // the tab it sits under on /work/
       roll:     { value: "3", label: "units kept, one bet" },   // the result a card rolls to on hover
