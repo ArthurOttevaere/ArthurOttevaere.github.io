@@ -1606,6 +1606,8 @@ window.PORTFOLIO_DATA = {
       tags:     ["Python", "Pandas", "Plotly", "Jupyter", "GitHub Actions", "Claude Code"],
       role:     "Solo — with Claude Code",
       cover:    "/assets/images/spacex.jpg",
+      coverCredit: "Photo: SpaceX",
+      coverSource: "https://www.space.com/space-exploration/launches-spacecraft/a-vision-of-the-future-spacex-goes-a-full-month-without-a-falcon-9-starlink-launch",
       github:   "https://github.com/ArthurOttevaere/spacex-reuse-analysis",
       featured: false,
 
